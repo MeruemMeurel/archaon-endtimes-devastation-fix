@@ -1,6 +1,6 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Download Beta 8](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.8) · [Beta 7](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.7) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Download Beta 9](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.9) · [Beta 8](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.8) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
@@ -37,7 +37,13 @@ The mod only converts areas still assigned to the Vermintide. It skips areas bel
 
 Winning the final Vermintide battle may let the game reassess a province the next time it changes hands. Victory alone may leave some provinces unchanged. Eight credited provinces complete one of the long victory objectives.
 
-### Using the side panel
+### Using the panel
+
+The panel opens directly below **The End Times**. If the panel would extend past the edge of the screen, it shifts inward.
+
+If a ruined settlement looks empty, try **Refresh ruin models** on a copy of your save. This experimental command asks the game to reapply its devastated state to qualifying ruins, including ones already visible. The list shows which settlements received the request. Only the game can show whether the models reappeared.
+
+The command requires an abandoned settlement with both Archaon's occupation block and the devastated settlement type. It skips areas assigned to other devastation mechanics and ruins recorded as another faction's work. It doesn't reset settlement types or award points.
 
 On your turn, open **The End Times** below the top-left campaign menu. You can check your total here even after you've reached eight provinces. The panel shows how much Lord of the End Times contributes to ward save, upkeep and income. If you've earned at least one province and the panel can't read a bonus from the active effect bundle, it shows **Unavailable**.
 

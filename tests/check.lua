@@ -13,6 +13,7 @@ generate_DESTROY_FACTION_objective = noop
 local listeners, regions, effects = {}, {}, {}
 local increments, completions = 0, 0
 local prompt, focus, restored
+local panel_x, panel_y, menu_x, menu_y = nil, nil, 63, 54
 local saved, labels, bundles = {}, {}, {}
 table.size=function(t) return #t end
 local function list(items)
@@ -40,7 +41,9 @@ cm = stub{
 core = stub{
     get_or_create_component=function(_,key,path)
         assert(not path:find("dialogue_box"))
-        return stub{key=key,SetStateText=function(_,text) prompt=text end}
+        return stub{key=key,SetStateText=function(_,text) prompt=text end,
+            Position=function() return menu_x,menu_y end, Height=function() return 34 end,
+            SetDockOffset=function(_,x,y) if key=="aedf_recovery" then panel_x,panel_y=x,y end end}
     end,
     get_screen_resolution=function() return 1920,1080 end,
     trigger_event=function(_,event)
@@ -116,6 +119,8 @@ local function setup(ruins, marked)
             return r.marked
         end
         r.settlement=identity
+        r.primary_building_chain=noop
+        r.display_primary_building_chain=noop
         r.settlement_type_key=function() return r.marked and a.config.devastation_data.settlement_type or "ordinary" end
         r.logical_position_x=noop
         r.logical_position_y=noop
@@ -428,3 +433,29 @@ assert(labels.aedf_region_1=="Clar Karond - Vassallo diretto")
 click("aedf_menu")
 assert(prompt:find("Salvezza +20%",1,true))
 assert(saved.aedf_razes["1"].role=="Direct vassal")
+
+words={}
+setup(3,3)
+local refreshed={}
+cm.set_settlement_devastated_state=function(_,settlement,state)
+    assert(state=="devastated" and settlement:is_abandoned())
+    refreshed[#refreshed+1]=settlement:name()
+end
+tick()
+click("aedf_menu")
+assert(panel_x==63 and panel_y==94 and #refreshed==0)
+menu_x,menu_y=1510,900
+click("aedf_action_4")
+assert(panel_x==1420 and panel_y==1080-262-37)
+assert(table.concat(refreshed,",")=="1,2,3" and prompt:find("Refresh ruin models (3)",1,true))
+assert(p.devastated_provinces_total==1)
+click("aedf_no")
+setup(3,3)
+saved.aedf_razes={["1"]={role="Other"}}
+dm.persistent["1"]=nil
+dm.persistent["2"]=nil
+regions[2].marked=false
+tick()
+click("aedf_menu")
+click("aedf_action_4")
+assert(#refreshed==3 and p.devastated_provinces_total==0)

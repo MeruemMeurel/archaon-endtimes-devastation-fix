@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.9
+
+- The panel opens under The End Times button and stays within the screen edges.
+- Added **Refresh ruin models** in all 13 languages. This experimental command reapplies the game's devastated state to eligible ruins and lists the settlements it processed. The visual result still needs testing in game.
+
 ## 0.1.0-beta.8
 
 - The panel now recognizes 13 interface languages from game text. It uses the game's own labels and bonus descriptions where available. Custom prompts fall back to English if the language is unclear.

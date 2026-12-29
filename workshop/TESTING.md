@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+For Beta 9, compare an invisible old ruin and a visible new one at the same camera distance. Save and reload before using **Refresh ruin models**. Record any change. Open the panel under the button, run the command once and check whether both names appear. Compare the map again, then reload a new save. Check the province total, occupied towns and ordinary ruins. If a listed ruin stays invisible, capture its `[AEDF] refresh` log line.
+
 For Beta 8, check the panel in Italian and English. Restart WH3 after switching languages and load the same save. Check the menu title, map names, bonus signs, history and exclusions. Look for clipped text, especially at higher UI scales.
 
 For Beta 7, check a Chaos-devastated province with three ruins and one inhabited town. After loading, wait a few seconds and reopen the settlement panel. Check whether the chains disappear from the town and the occupation options return after a siege. The three ruins should stay locked. Check the same province again after reloading. Its point should count only once.

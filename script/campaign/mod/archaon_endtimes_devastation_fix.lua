@@ -7,6 +7,7 @@ end
 
 -- Columns: en it fr de es cs ko pl pt ru zh zt tr. Saved roles and record keys stay language-independent.
 local strings = {
+    refresh = {"Refresh ruin models", "Aggiorna i modelli delle rovine", "Actualiser les modèles des ruines", "Ruinenmodelle aktualisieren", "Actualizar modelos de ruinas", "Obnovit modely ruin", "폐허 모델 새로 고침", "Odśwież modele ruin", "Atualizar modelos das ruínas", "Обновить модели руин", "刷新废墟模型", "重新整理廢墟模型", "Harabe modellerini yenile"},
     factions = {"Factions", "Fazioni", "Factions", "Fraktionen", "Facciones", "Frakce", "세력", "Frakcje", "Facções", "Фракции", "派系", "派系", "Taraflar"},
     victory = {"Victory", "Vittoria", "Victoire", "Sieg", "Victoria", "Vítězství", "승리", "Zwycięstwo", "Vitória", "Победа", "胜利", "勝利", "Zafer"},
     war = {"War", "Guerra", "Guerre", "Krieg", "Guerra", "Válka", "전쟁", "Wojna", "Guerra", "Война", "战争", "戰爭", "Savaş"},
@@ -205,7 +206,7 @@ cm:add_first_tick_callback(function()
         log(item.province .. (manual and " manual" or " automatic") .. " Vermintide -> Chaos " .. before .. " -> " .. a.persistent.devastated_provinces_total)
     end
 
-    local panel, camera
+    local panel, camera, menu
     local function close()
         core:remove_listener(id)
         if panel then panel:Destroy() end
@@ -232,7 +233,12 @@ cm:add_first_tick_callback(function()
         panel = core:get_or_create_component(id, "ui/templates/panel_frame.twui.xml")
         panel:Resize(500, height, false)
         panel:SetDockingPoint(1)
-        panel:SetDockOffset(math.max(0, w - 517), math.max(0, math.floor((h - height) / 2)))
+        local x, y = 16, 88
+        if menu then
+            x, y = menu:Position()
+            y = y + menu:Height() + 6
+        end
+        panel:SetDockOffset(math.max(0, math.min(x, w - 500)), math.max(0, math.min(y, h - height)))
         panel:SetTextHAlign("centre")
         panel:SetTextVAlign("top")
         panel:SetStateText("\n" .. text, id)
@@ -377,6 +383,32 @@ cm:add_first_tick_callback(function()
         end
         ask(text, nil, nil, false, actions)
     end
+    -- Lua cannot tell whether the engine rendered the model. Only retry on request.
+    local function refresh_ruins()
+        if audit_only or not active() then return end
+        local names = {}
+        local regions = cm:model():world():region_manager():region_list()
+        for i = 0, regions:num_items() - 1 do
+            local r = regions:item_at(i)
+            local key = r:name()
+            local record = records[key]
+            if r:is_abandoned() and r:has_effect_bundle(data.block_occupation_effect_bundle)
+                and (not record or record.role ~= "Other")
+                and r:settlement():settlement_type_key() == data.settlement_type then
+                local culture = dm:get_region_devastation_culture(key)
+                local state = dm.persistent[key]
+                if not culture or culture == "" or (culture == chaos and state
+                    and state.devastation_region_bundle == data.devastation_effect_bundle) then
+                    local settlement = r:settlement()
+                    log("refresh " .. key .. " primary=" .. (settlement:primary_building_chain() or "")
+                        .. " display=" .. (settlement:display_primary_building_chain() or ""))
+                    cm:set_settlement_devastated_state(settlement, data.settlement_state)
+                    names[#names+1] = display_name("regions_onscreen_", key)
+                end
+            end
+        end
+        page(t.refresh, names, 1)
+    end
     show_overview = function()
         local total = a.persistent.devastated_provinces_total
         local goal = a.config.mission_data.long_victory_mission.devastation_objective.total_provinces_to_devastate
@@ -433,7 +465,8 @@ cm:add_first_tick_callback(function()
                 excluded = {}
                 cm:set_saved_value("aedf_excluded", excluded)
                 show_overview()
-            end}
+            end},
+            {t.refresh, refresh_ruins}
         })
     end
 
@@ -441,7 +474,7 @@ cm:add_first_tick_callback(function()
         if audit_only or not active() then return end
         local root = core:get_ui_root()
         local bar = find_uicomponent(root, "menu_bar")
-        button(bar or root, "aedf_menu", t.menu, 16, 48, 202)
+        menu = button(bar or root, "aedf_menu", t.menu, 16, 48, 202)
         core:remove_listener("aedf_menu")
         core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
             return ctx.string == "aedf_menu" and cm:is_local_players_turn() and active()

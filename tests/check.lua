@@ -13,12 +13,15 @@ generate_DESTROY_FACTION_objective = noop
 local listeners, regions, effects = {}, {}, {}
 local increments, completions = 0, 0
 local prompt, focus, restored
+local saved, labels, bundles = {}, {}, {}
 table.size=function(t) return #t end
 local function list(items)
     return {is_null_interface=no, num_items=function() return #items end, item_at=function(_,i) return items[i+1] end}
 end
 local function stub(t) return setmetatable(t, {__index=function() return noop end}) end
 cm = stub{
+    set_saved_value=function(_,key,value) saved[key]=value end,
+    get_saved_value=function(_,key) return saved[key] end,
     get_camera_position=function() return 1,2,3,4,5 end,
     scroll_camera_to_region=function(_,_,key) focus=key end,
     set_camera_position=function(_,...) restored=table.concat({...},",") end,
@@ -28,14 +31,17 @@ cm = stub{
     model=identity, world=identity, region_manager=identity, region_list=function() return list(regions) end,
     get_region=function(_,k) return regions[tonumber(k)] end,
     callback=function(_,fn) fn() end, get_campaign_ui_manager=identity, override=identity,
-    get_faction=function() return {has_effect_bundle=no} end,
+    get_faction=function() return {has_effect_bundle=no, effect_bundles=function() return list(bundles) end} end,
     create_new_custom_effect_bundle=function()
         effects = {}
         return {add_effect=function(_,_,_,v) table.insert(effects,v) end}
     end
 }
 core = stub{
-    SetStateText=function(_,text) prompt=text end,
+    get_or_create_component=function(_,key,path)
+        assert(not path:find("dialogue_box"))
+        return stub{key=key,SetStateText=function(_,text) prompt=text end}
+    end,
     get_screen_resolution=function() return 1920,1080 end,
     trigger_event=function(_,event)
         if event=="ScriptEventArchaonDevastatedProvince" and listeners.ArchaonDevastatesProvince then
@@ -55,7 +61,10 @@ core = stub{
 }
 climate_change = stub{}
 UIComponent, uicomponent_descended_from = identity, yes
-find_uicomponent = function(_,_,child) if child then return core end end
+find_uicomponent = function(parent,child)
+    if child=="menu_bar" then return core end
+    if child=="button_txt" then return stub{SetText=function(_,text) labels[parent.key]=text end} end
+end
 common = {get_localised_string=function(key)
     if key=="regions_onscreen_1" then return "Clar Karond" end
     if key=="provinces_onscreen_peaks" then return "Obsidian Peaks" end
@@ -70,6 +79,7 @@ p.long_victory_condition_chosen_option_key="option_2"
 a:add_victory_objective_listeners("option_2")
 local function setup(ruins, marked)
     listeners.aedf_recovery=nil
+    saved,labels={},{}
     regions={}
     p.devastated_province_key_list={}
     p.devastated_provinces_total=0
@@ -98,6 +108,7 @@ assert(loadstring(source))()
 setup(3,3)
 tick()
 if audit then
+    assert(not listeners.aedf_raze and not listeners.aedf_menu and next(saved)==nil)
     assert(dm.persistent["1"].devastation_culture=="skaven" and p.devastated_provinces_total==0 and not listeners.aedf_recovery)
     return
 end
@@ -111,9 +122,9 @@ local function faction(name,master)
     return {name=function() return name end, master=function() return master end, is_null_interface=no}
 end
 local lord=faction(a.config.archaon_faction_key)
-local function raze(f)
+local function raze(f,i)
     local l=listeners.aedf_raze
-    local ctx={character=identity, faction=function() return f end, garrison_residence=identity, region=function() return regions[3] end}
+    local ctx={character=identity, faction=function() return f end, garrison_residence=identity, region=function() return regions[i or 3] end}
     if l[1](ctx) then l[2](ctx) end
 end
 regions[3].marked,regions[3].abandoned=true,true
@@ -133,21 +144,41 @@ setup(4,3)
 p.devastated_province_key_list={"peaks"}
 tick()
 assert(p.devastated_provinces_total==0)
-local function click(button) listeners.aedf_recovery[2]({string=button}) end
+local function click(button)
+    local l=listeners[button=="aedf_menu" and button or "aedf_recovery"]
+    local ctx={string=button}
+    assert(l and l[1](ctx), button)
+    l[2](ctx)
+end
 setup(3,1)
 tick()
 assert(prompt:find("Partial Archaon evidence",1,true))
-click("button_tick")
+click("aedf_yes")
 assert(focus=="1" and prompt:find("1/1  Obsidian Peaks",1,true))
-assert(prompt:find("Clar Karond - Both markers",1,true) and prompt:find("Ruins 3/4",1,true))
-assert(prompt:find("2 - Ruin",1,true) and prompt:find("4 - Settled",1,true))
-click("button_cancel")
+assert(labels.aedf_region_1=="Clar Karond - Both markers" and prompt:find("Ruins 3/4",1,true))
+assert(labels.aedf_region_2=="2 - Ruin" and labels.aedf_region_4=="4 - Settled")
+assert(not listeners.aedf_recovery[1]({string="settlement_panel"}))
+click("aedf_region_2")
+assert(focus=="2" and p.devastated_provinces_total==0)
+click("aedf_later")
+assert(saved.aedf_paused and not listeners.aedf_recovery)
+tick()
+assert(not listeners.aedf_recovery and labels.aedf_menu=="Devastation")
+click("aedf_menu")
+assert(saved.aedf_paused and prompt:find("Devastated provinces  0",1,true))
+click("aedf_no")
+assert(saved.aedf_paused and not listeners.aedf_recovery)
+click("aedf_menu")
+click("aedf_yes")
+assert(not saved.aedf_paused and listeners.aedf_recovery)
+click("aedf_yes")
+click("aedf_no")
 assert(restored=="1,2,3,4,5" and p.devastated_provinces_total==0)
 setup(4,0)
 focus=nil
 tick()
-assert(prompt:find("No Archaon occupation block",1,true))
-click("button_cancel")
+assert(prompt:find("No Archaon evidence",1,true))
+click("aedf_no")
 assert(not focus and p.devastated_provinces_total==0)
 local ten={}
 for i=1,10 do
@@ -165,17 +196,65 @@ for i=1,10 do
 end
 regions=ten
 tick()
-assert(prompt:find("No Archaon occupation block (10)",1,true))
-click("button_tick")
+assert(prompt:find("No Archaon evidence (10)",1,true))
+click("aedf_yes")
 for i=1,10 do
     assert(prompt:find(i.."/10  province"..i,1,true) and focus==tostring(i*4-3))
-    click("button_cancel")
+    click("aedf_no")
 end
 assert(p.devastated_provinces_total==0 and restored=="1,2,3,4,5")
+for i=1,9,4 do
+    ten[i].marked=true
+    ten[i].settlement_type_key=function() return "ordinary" end
+end
+click("aedf_menu")
+click("aedf_yes")
+assert(prompt:find("Partial Archaon evidence (3)",1,true))
+click("aedf_yes")
+for i=1,3 do
+    assert(labels.aedf_region_1:find("Archaon block",1,true))
+    click("aedf_yes")
+end
+assert(prompt:find("No Archaon evidence (7)",1,true))
+click("aedf_no")
+assert(p.devastated_provinces_total==3)
+click("aedf_menu")
+click("aedf_yes")
+assert(prompt:find("No Archaon evidence (7)",1,true) and p.devastated_provinces_total==3)
+click("aedf_later")
+setup(0,0)
+tick()
+regions[1].abandoned=true
+raze(lord,1)
+regions[2].abandoned=true
+raze(faction("vassal",lord),2)
+assert(saved.aedf_razes["2"].role=="Direct vassal" and saved.aedf_razes["2"].faction=="vassal")
+tick()
+regions[3].abandoned=true
+raze(lord,3)
+assert(p.devastated_provinces_total==1)
+tick()
+assert(p.devastated_provinces_total==1)
+setup(2,0)
+tick()
+raze(lord,1)
+regions[1].abandoned=false
+local change={region=function() return regions[1] end}
+local listener=listeners.aedf_reoccupied
+assert(listener[1](change))
+listener[2](change)
+assert(saved.aedf_razes["1"]==nil)
+regions[1].abandoned=true
+raze(faction("other"),1)
+regions[3].abandoned=true
+raze(lord,3)
+assert(not listeners.aedf_recovery and p.devastated_provinces_total==0)
 setup(3,1)
+tick()
+click("aedf_no")
 raze(lord)
 assert(p.devastated_provinces_total==0)
-click("button_tick")
+click("aedf_yes")
 assert(p.devastated_provinces_total==1)
 setup(3,3)
 dm.persistent={}
@@ -186,12 +265,12 @@ assert(p.devastated_provinces_total==0 and not listeners.aedf_recovery)
 dm.get_region_devastation_culture=get_culture
 setup(4,0)
 tick()
-click("button_tick")
-click("button_cancel")
+click("aedf_yes")
+click("aedf_no")
 assert(p.devastated_provinces_total==0)
 tick()
-click("button_tick")
-click("button_tick")
+click("aedf_yes")
+click("aedf_yes")
 assert(p.devastated_provinces_total==1)
 setup(3,3)
 p.devastated_provinces_total=7
@@ -200,6 +279,24 @@ raze(lord)
 tick()
 assert(p.devastated_provinces_total==8 and table.concat(effects,",")=="16,-16,16")
 assert(increments==1 and completions==1)
+p.devastated_provinces_total=10
+click("aedf_menu")
+assert(prompt:find("Unavailable",1,true))
+click("aedf_no")
+local data=a.config.devastation_data
+local function effect(key,value)
+    return {key=function() return key end,value=function() return value end}
+end
+bundles={{key=function() return data.devastation_bonus_effect_bundle_key end,
+    effects=function() return list({
+        effect(data.devastation_bonus_effect_key_ward,20),
+        effect(data.devastation_bonus_effect_key_upkeep,-20),
+        effect(data.devastation_bonus_effect_key_income,19)
+    }) end}}
+click("aedf_menu")
+assert(prompt:find("Devastated provinces  10",1,true) and prompt:find("Goal  8",1,true))
+assert(prompt:find("+20%",1,true) and prompt:find("-20%",1,true) and prompt:find("+19%",1,true))
+click("aedf_no")
 setup(3,3)
 p.long_victory_condition_chosen_option_key="option_1"
 tick()

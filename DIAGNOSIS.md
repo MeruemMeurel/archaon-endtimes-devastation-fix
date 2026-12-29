@@ -22,4 +22,8 @@ The beta only handles Archaon's objective. A broader fix would require a reprodu
 
 ## Save recovery checks
 
+The [colonisation warning](https://github.com/Shazbot/WH3-Dump/blob/ca81f8b34baa6d0ae277197497ec29162ac58b41/text/db/campaign_localised_strings__.loc.tsv#L186) identifies Archaon. The [region bundle](https://github.com/Shazbot/WH3-Dump/blob/ca81f8b34baa6d0ae277197497ec29162ac58b41/db/effect_bundles_to_effects_junctions_tables/data__.tsv#L9525) supplies the [Archaon occupation effect](https://github.com/Shazbot/WH3-Dump/blob/ca81f8b34baa6d0ae277197497ec29162ac58b41/text/db/effects__.loc.tsv#L10589), mapped to [block_region_occupation](https://github.com/Shazbot/WH3-Dump/blob/ca81f8b34baa6d0ae277197497ec29162ac58b41/db/effect_bonus_value_basic_junction_tables/data__.tsv#L371). The exact engine condition for selecting that warning remains unverified.
+
+The [vassalage listener](https://github.com/Shazbot/WH3-Dump/blob/ca81f8b34baa6d0ae277197497ec29162ac58b41/script/campaign/wh3_dlc29_archaon_narrative.lua#L227-L262) updates occupation restrictions. It does not award earlier razes on signing a treaty. The main pack records the faction and its relationship at the time of each new raze in `aedf_razes`. It stores the manual review pause separately in `aedf_paused`.
+
 `Archaon_ScriptedEventRegionDevastated` also applies the occupation block to indirectly affected regions. The block alone cannot identify who razed a settlement. Check settlement type and state, occupation block, culture, forced Skaven effects and previously credited provinces on a backup. Review ambiguous cases manually and verify that reloading does not grant credit twice.

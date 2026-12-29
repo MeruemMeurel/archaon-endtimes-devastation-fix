@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Track each new razing faction and its relationship to Archaon at the time. Clear the record on reoccupation.
+- Replace the modal dialog with a side panel. Settlement rows focus the map without granting credit.
+- Add Skip for now and a Devastation menu with a province total, active effects and Review provinces.
+- Test pause and resume, a group of three marked and seven unmarked provinces, and totals beyond eight. In-game verification pending.
+
 ## 0.1.0-beta.3
 
 - Added map focus, review progress, settlement names and status for each province.

@@ -1,6 +1,6 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Download the beta](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.3) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Download the beta](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.4) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 This single-player mod for Total War: WARHAMMER III – Immortal Empires helps Archaon recover credit for provinces assigned to the Vermintide on the **Lord of the End Times** path.
 
@@ -17,19 +17,27 @@ This single-player mod for Total War: WARHAMMER III – Immortal Empires helps A
 
 The mod checks Vermintide devastation when you load a campaign and after Archaon or a direct vassal razes a settlement. It uses the game's own events to update climate, objective progress and bonuses. The original scripts and reward values stay unchanged.
 
-- **Automatic recovery** applies when more than half the regions in the event area are abandoned and each of those counted regions has both Archaon's occupation block and the devastated settlement type. These markers provide indirect evidence that still needs verification in a real save.
-- **Manual review** is available when more than half the regions are abandoned but the evidence is inconclusive. The fraction shows ruined regions out of the total. Select the check mark to claim a province for Chaos or the cross to leave it unchanged. Genuine Skaven devastation can appear in the list. Only confirm provinces razed by Archaon or his direct vassals. You can review skipped provinces again on reload.
-- A new raze during your turn may open the confirmation dialog directly. Reload during your turn to review uncertain cases from an AI turn.
-- The mod skips areas below the threshold, previously credited provinces, mixed or incomplete records, forced Skaven devastation and Thanquol's devastation. Reload after temporary effects expire to scan again. Once Skaven devastation has disappeared, ruins alone cannot establish who razed the province.
+- **New razes** are recorded by region while the main pack and the Lord of the End Times path are active. The record stores the faction and its relationship to Archaon at that moment. Becoming a vassal later does not change past credit. Reoccupation clears the record.
+- **Automatic recovery** requires more than half of all regions in the event area to be abandoned with qualifying evidence. A recorded raze by Archaon or a direct vassal qualifies. For older ruins without a record, the mod requires both the occupation block and the devastated settlement type. A known third-party raze takes precedence over indirect markers.
+- **Manual review** covers uncertain cases where a qualifying majority is still possible. Genuine Skaven devastation can appear in the list. Only confirm provinces razed by Archaon or his direct vassals.
+- The mod skips areas below the threshold, previously credited provinces, mixed or incomplete devastation records, forced Skaven effects and Thanquol's devastation. After temporary effects expire, reopen the review to scan again. The mod only converts areas still assigned to the Vermintide.
 
-### Reading the review screen
+### Using the side panel
 
-The number in each opening prompt counts **candidates awaiting your decision**. Opening the list grants no credit. Provinces with an Archaon occupation block appear first. Those without a block have a separate prompt. Select X at a group prompt to skip that entire group.
+On your turn, choose **Devastation** below the top-left campaign menu. The overview shows the total credited by the narrative, including provinces beyond the objective target. It reads ward save, upkeep and income modifiers from the active Lord of the End Times effect bundle. These are the contributions from this mechanic alone. If a value cannot be read with a positive count, the panel shows **Unavailable**.
 
-During review the camera moves to a ruined settlement. The first fraction shows progress through the group. The Ruins fraction counts abandoned settlements in this area. The camera returns to its starting position after review.
+Opening the overview does not grant credit. Choose **Review provinces** to scan again and resume manual prompts. The opening group count shows candidates awaiting review. Provinces with partial evidence appear first. Provinces without evidence form a separate group.
+
+- **Review** opens a group. **Skip group** leaves the whole group unchanged.
+- Click a settlement row to center the camera. You can also move the camera and click the map outside the panel. Selecting a settlement does not grant credit.
+- **Claim** converts the displayed province to Chaos. **Next** leaves it unchanged and continues. The first fraction shows progress through the group. The Ruins fraction counts abandoned settlements.
+- **Skip for now** closes the panel and suspends manual prompts until you choose **Devastation → Review provinces**. The pause is saved with the campaign. Tracking and automatic recovery continue. Reopening starts a fresh scan. Closing the review restores the starting camera position.
 
 | Settlement status | Meaning |
 |---|---|
+| Archaon | Recorded raze by Archaon's faction |
+| Direct vassal | Recorded raze by a direct vassal at the time |
+| Other faction | Recorded raze by another faction |
 | Both markers | Archaon's occupation block and the devastated settlement type |
 | Archaon block | Occupation block only, which can spread across an area |
 | Devastated | Devastated settlement type without the block |
@@ -43,7 +51,7 @@ Winning the Vermintide battle may allow a later ownership change to trigger a re
 ## In-game test checklist
 
 - Record the game build, active mods, starting counter and faction leader bonuses. Check Obsidian Peaks and a province devastated by the Skaven themselves.
-- Test both confirmation and cancellation. Confirm that a recovered province switches to Chaos and the counter increases by one. Check for +2 percentage points of ward save for the faction leader's army, −2% upkeep and +2% income from razing, looting and sacking.
+- Test map clicks, settlement rows, pausing, saving and reopening through Devastation. Test both Claim and Next. Confirm that a recovered province switches to Chaos and the counter increases by one. Check for +2 percentage points of ward save for the faction leader's army, −2% upkeep and +2% income from razing, looting and sacking.
 - Save to a new slot, reload twice and end the turn. Test direct and vassal razes, the 8/8 threshold and the final battle. Compare with a campaign without the crisis.
 - If anything goes wrong, exit without saving. Disable the mod and restore your backup to undo the test. Removing the mod does not reverse saved conversions. Compatibility with other mods that change crises, devastation, objectives or the UI remains unverified.
 

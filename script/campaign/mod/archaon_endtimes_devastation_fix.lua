@@ -11,31 +11,19 @@ local function display_name(prefix, key)
     return (key:gsub("^wh%d+_main_", ""):gsub("^wh%d+_combi_", ""):gsub("_", " "))
 end
 
-local function ask(text, answer, beside_map)
-    local root = core:get_ui_root()
-    local box = UIComponent(root:CreateComponent(id, "UI/Common UI/dialogue_box"))
-    local label = find_uicomponent(root, id, "DY_text")
-    if not label or not find_uicomponent(root, id, "button_tick") or not find_uicomponent(root, id, "button_cancel") then
-        box:Destroy()
-        log("Dialog unavailable")
-        return
+local function button(parent, key, text, x, y, width)
+    local b = core:get_or_create_component(key, "ui/templates/square_medium_text_button.twui.xml", parent)
+    b:Resize(width, 34)
+    b:SetDockingPoint(1)
+    b:SetDockOffset(x, y)
+    local label = find_uicomponent(b, "button_txt")
+    if label then
+        label:SetText(text, key)
+        label:SetInteractive(false)
     end
-    label:SetStateText(text, id)
-    if beside_map then
-        local width = core:get_screen_resolution()
-        box:SetDockOffset(math.max(0, math.floor(width / 2) - 235), 0)
-    end
-    box:PropagatePriority(99)
-    box:LockPriority()
-    core:add_listener(id, "ComponentLClickUp", function(ctx)
-        return (ctx.string == "button_tick" or ctx.string == "button_cancel")
-            and uicomponent_descended_from(UIComponent(ctx.component), id)
-    end, function(ctx)
-        local yes = ctx.string == "button_tick"
-        box:UnLockPriority()
-        box:Destroy()
-        cm:callback(function() answer(yes) end, 0.2)
-    end, false)
+    b:SetTooltipText(text, key, true)
+    b:SetVisible(true)
+    return b
 end
 
 cm:add_first_tick_callback(function()
@@ -47,6 +35,7 @@ cm:add_first_tick_callback(function()
         return a:should_check_devastation(chaos)
     end
 
+    local records = cm:get_saved_value("aedf_razes") or {}
     local function inspect(region)
         if not active() or not is_region(region) then return end
         local key = region:name()
@@ -59,7 +48,7 @@ cm:add_first_tick_callback(function()
         local area = region:regions_in_same_event_area()
         if not area or area:is_null_interface() then return end
         local n, marked, ruins = area:num_items(), 0, 0
-        local details, evidence, focus = {}, 0, nil
+        local details, evidence, focus, other = {}, 0, nil, 0
         for i = 0, n - 1 do
             local r = area:item_at(i)
             local state = dm.persistent[r:name()]
@@ -79,7 +68,15 @@ cm:add_first_tick_callback(function()
             if abandoned then
                 ruins = ruins + 1
                 status = "Ruin"
-                if blocked then
+                local record = records[r:name()]
+                if record and record.role == "Other" then
+                    status = "Other faction"
+                    other = other + 1
+                elseif record then
+                    status = record.role
+                    evidence = evidence + 1
+                    marked = marked + 1
+                elseif blocked then
                     evidence = evidence + 1
                     status = "Archaon block"
                     if kind == data.settlement_type then
@@ -89,13 +86,13 @@ cm:add_first_tick_callback(function()
                 elseif kind == data.settlement_type then
                     status = "Devastated"
                 end
-                if not focus or blocked then focus = r:name() end
+                if not focus or blocked or (record and record.role ~= "Other") then focus = r:name() end
             end
-            details[#details + 1] = display_name("regions_onscreen_", r:name()) .. " - " .. status
+            details[#details + 1] = {key=r:name(), text=display_name("regions_onscreen_", r:name()) .. " - " .. status}
             log(pk .. " " .. r:name() .. " abandoned=" .. tostring(abandoned) .. " blocked=" .. tostring(blocked) .. " type=" .. tostring(kind))
         end
         log(pk .. " Vermintide ruins=" .. ruins .. "/" .. n .. " Archaon=" .. marked)
-        if ruins * 2 > n and a:should_region_be_devastated(region) then
+        if (ruins - other) * 2 > n and a:should_region_be_devastated(region) then
             return {key=key, province=pk, auto=marked * 2 > n, count=ruins .. "/" .. n,
                 evidence=evidence, details=details, focus=focus}
         end
@@ -118,17 +115,85 @@ cm:add_first_tick_callback(function()
         log(item.province .. (manual and " manual" or " automatic") .. " Vermintide -> Chaos " .. before .. " -> " .. a.persistent.devastated_provinces_total)
     end
 
-    local function confirm(item, next_item, progress)
-        local name = display_name("provinces_onscreen_", item.province)
-        local text = (progress or "") .. name .. "\nRuins " .. item.count .. "  |  Archaon blocks " .. item.evidence
-            .. "\n" .. table.concat(item.details, "\n") .. "\nClaim for Chaos?  Tick = claim, X = skip"
-        ask(text, function(yes)
-            if yes then recover(item, true) end
-            if next_item then next_item() end
+    local panel, camera
+    local function close()
+        core:remove_listener(id)
+        if panel then panel:Destroy() end
+        panel = nil
+    end
+
+    local function finish()
+        close()
+        if camera then cm:set_camera_position(unpack(camera)) end
+        camera = nil
+    end
+
+    local function pause()
+        cm:set_saved_value("aedf_paused", true)
+        finish()
+    end
+
+    -- A plain frame leaves the map interactive outside its bounds.
+    local function ask(text, answer, rows, overview)
+        close()
+        rows = rows or {}
+        local height = (overview and 210 or 164) + #rows * 37
+        local w,h = core:get_screen_resolution()
+        panel = core:get_or_create_component(id, "ui/templates/panel_frame.twui.xml")
+        panel:Resize(438, height, false)
+        panel:SetDockingPoint(1)
+        panel:SetDockOffset(math.max(0, w - 455), math.max(0, math.floor((h - height) / 2)))
+        panel:SetTextHAlign("centre")
+        panel:SetTextVAlign("top")
+        panel:SetStateText("\n" .. text, id)
+        local locations = {}
+        for i,row in ipairs(rows) do
+            local key = "aedf_region_" .. i
+            locations[key] = row.key
+            button(panel, key, row.text, 18, 98 + (i-1)*37, 402)
+        end
+        local y = height - 52
+        if overview then
+            button(panel, "aedf_yes", "Review provinces", 26, y, 198)
+            button(panel, "aedf_no", "Close", 234, y, 178)
+        elseif answer then
+            button(panel, "aedf_yes", #rows > 0 and "Claim" or "Review", 18, y, 118)
+            button(panel, "aedf_no", #rows > 0 and "Next" or "Skip group", 139, y, 132)
+            button(panel, "aedf_later", "Skip for now", 274, y, 146)
+        else
+            button(panel, "aedf_no", "Close", 139, y, 160)
+        end
+        panel:PropagatePriority(99)
+        panel:SetVisible(true)
+        core:add_listener(id, "ComponentLClickUp", function(ctx)
+            return locations[ctx.string] ~= nil or ctx.string == "aedf_yes" or ctx.string == "aedf_no" or ctx.string == "aedf_later"
+        end, function(ctx)
+            local target = locations[ctx.string]
+            if target then
+                cm:scroll_camera_to_region(a.config.archaon_faction_key, target, 0.4)
+            elseif ctx.string == "aedf_later" then
+                pause()
+            elseif not answer or not cm:is_local_players_turn() then
+                finish()
+            else
+                local yes = ctx.string == "aedf_yes"
+                close()
+                answer(yes)
+            end
         end, true)
     end
 
-    local function scan()
+    local function confirm(item, next_item, progress)
+        local name = display_name("provinces_onscreen_", item.province)
+        local text = (progress or "") .. name .. "\nRuins " .. item.count .. "  |  Archaon evidence " .. item.evidence
+            .. "\nClick a settlement to inspect it on the map.\nClaim only if Archaon or his vassals razed it."
+        ask(text, function(yes)
+            if yes then recover(item, true) end
+            if next_item then next_item() else finish() end
+        end, item.details)
+    end
+
+    local function scan(manual)
         if not active() then return end
         local seen, pending, automatic, unmarked = {}, {}, {}, {}
         local regions = cm:model():world():region_manager():region_list()
@@ -149,23 +214,21 @@ cm:add_first_tick_callback(function()
         log("automatic=" .. #automatic .. " partial=" .. #pending .. " unmarked=" .. #unmarked .. " audit=" .. tostring(audit_only))
         if audit_only then return end
         for _, item in ipairs(automatic) do recover(item, false) end
-        if #pending + #unmarked == 0 then return end
-        local camera
-        local function finish()
-            if camera then cm:set_camera_position(unpack(camera)) end
+        if cm:get_saved_value("aedf_paused") or not cm:is_local_players_turn() then return end
+        if #pending + #unmarked == 0 then
+            if manual then ask("Devastation review\nNo provinces need manual review.") end
+            return
         end
         local function review(group, i, done)
             local item = group[i]
             if not item then return done() end
             camera = camera or {cm:get_camera_position()}
             cm:scroll_camera_to_region(a.config.archaon_faction_key, item.focus, 0.6)
-            cm:callback(function()
-                confirm(item, function() review(group, i + 1, done) end, i .. "/" .. #group .. "  ")
-            end, 0.7)
+            confirm(item, function() review(group, i + 1, done) end, i .. "/" .. #group .. "  ")
         end
         local function review_unmarked()
             if #unmarked == 0 then return finish() end
-            ask("No Archaon occupation block (" .. #unmarked .. ")\nThese ruins may be Skaven. No credit granted.\nReview on the map anyway?\nX skips this entire group.", function(yes)
+            ask("No Archaon evidence (" .. #unmarked .. ")\nThese ruins may be Skaven. No credit granted.\nReview on the map anyway?\nSkip for now pauses review until you reopen it.", function(yes)
                 if yes then review(unmarked, 1, finish) else finish() end
             end)
         end
@@ -175,19 +238,97 @@ cm:add_first_tick_callback(function()
         end)
     end
 
-    cm:callback(scan, 2)
-    core:add_listener("aedf_raze", "CharacterRazedSettlement", function(ctx)
-        return active() and a:is_archaon_or_archaon_vassal(ctx:character():faction())
+    local function show_overview()
+        local total = a.persistent.devastated_provinces_total
+        local goal = a.config.mission_data.long_victory_mission.devastation_objective.total_provinces_to_devastate
+        local bundles = cm:get_faction(a.config.archaon_faction_key):effect_bundles()
+        local values = {}
+        for i = 0, bundles:num_items() - 1 do
+            local bundle = bundles:item_at(i)
+            if bundle:key() == data.devastation_bonus_effect_bundle_key then
+                local effects = bundle:effects()
+                for j = 0, effects:num_items() - 1 do
+                    local effect = effects:item_at(j)
+                    values[effect:key()] = effect:value()
+                end
+                break
+            end
+        end
+        local function percent(key)
+            local value = values[key]
+            if value == nil then return total == 0 and "0%" or "Unavailable" end
+            return string.format("%+g%%", value)
+        end
+        local text = "Lord of the End Times\nDevastated provinces  " .. total .. "   |   Goal  " .. goal
+            .. "\n\nLeader's army ward save   " .. percent(data.devastation_bonus_effect_key_ward)
+            .. "\nArmy upkeep   " .. percent(data.devastation_bonus_effect_key_upkeep)
+            .. "\nRazing, looting and sacking income   " .. percent(data.devastation_bonus_effect_key_income)
+        ask(text, function(yes)
+            if not yes then return finish() end
+            cm:set_saved_value("aedf_paused", false)
+            scan(true)
+        end, nil, true)
+    end
+
+    local function install_menu()
+        if audit_only or not active() then return end
+        local root = core:get_ui_root()
+        local bar = find_uicomponent(root, "menu_bar")
+        button(bar or root, "aedf_menu", "Devastation", 16, 48, 150)
+        core:remove_listener("aedf_menu")
+        core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
+            return ctx.string == "aedf_menu" and cm:is_local_players_turn() and active()
+        end, function()
+            finish()
+            show_overview()
+        end, true)
+    end
+
+    cm:callback(function()
+        if not panel then scan(false) end
+    end, 2)
+    if audit_only then
+        core:add_listener("aedf_audit_raze", "CharacterRazedSettlement", active, function(ctx)
+            local key = ctx:garrison_residence():region():name()
+            log(key .. " razed by " .. ctx:character():faction():name())
+            cm:callback(function() inspect(cm:get_region(key)) end, 0.5)
+        end, true)
+        return
+    end
+    cm:callback(install_menu, 1)
+    core:add_listener("aedf_path", "DilemmaChoiceMadeEvent", function(ctx)
+        return ctx:dilemma() == a.config.short_victory_dilemma_key
+    end, function() cm:callback(install_menu, 0.5) end, true)
+    core:add_listener("aedf_turn_end", "FactionTurnEnd", function(ctx)
+        return panel ~= nil and ctx:faction():name() == a.config.archaon_faction_key
+    end, finish, true)
+
+    core:add_listener("aedf_reoccupied", "RegionFactionChangeEvent", function(ctx)
+        return records[ctx:region():name()] ~= nil and not ctx:region():is_abandoned()
     end, function(ctx)
+        records[ctx:region():name()] = nil
+        cm:set_saved_value("aedf_razes", records)
+    end, true)
+
+    core:add_listener("aedf_raze", "CharacterRazedSettlement", active, function(ctx)
         local key = ctx:garrison_residence():region():name()
-        -- Allow vanilla listeners and the map activation queue to finish first.
+        local faction = ctx:character():faction()
+        local role = "Other"
+        if a:is_archaon_or_archaon_vassal(faction) then
+            role = faction:name() == a.config.archaon_faction_key and "Archaon" or "Direct vassal"
+        end
+        -- Preserve the relationship at the time of the raze, even if diplomacy later changes.
+        records[key] = {faction=faction:name(), role=role}
+        cm:set_saved_value("aedf_razes", records)
+        log(key .. " razed by " .. faction:name() .. " (" .. role .. ")")
+        if role == "Other" then return end
         cm:callback(function()
             local item = inspect(cm:get_region(key))
-            if not item or audit_only then return end
+            if not item then return end
             if item.auto then
                 recover(item, false)
-            elseif cm:is_local_players_turn()
-                and not find_uicomponent(core:get_ui_root(), id) then
+            elseif cm:is_local_players_turn() and not panel and not cm:get_saved_value("aedf_paused") then
+                camera = {cm:get_camera_position()}
                 confirm(item)
             end
         end, 0.5)

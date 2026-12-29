@@ -13,7 +13,7 @@ generate_DESTROY_FACTION_objective = noop
 local listeners, regions, effects = {}, {}, {}
 local increments, completions = 0, 0
 local prompt, focus, restored
-local panel_x, panel_y, menu_x, menu_y = nil, nil, 63, 54
+local panel_x, panel_y, width, height = nil, nil, 1920, 1080
 local saved, labels, bundles = {}, {}, {}
 table.size=function(t) return #t end
 local function list(items)
@@ -38,14 +38,19 @@ cm = stub{
         return {add_effect=function(_,_,_,v) table.insert(effects,v) end}
     end
 }
+local components={}
 core = stub{
+    progress_on_loading_screen_dismissed=function(_,fn) fn() end,
+    is_loading_screen_visible=no,
     get_or_create_component=function(_,key,path)
         assert(not path:find("dialogue_box"))
-        return stub{key=key,SetStateText=function(_,text) prompt=text end,
-            Position=function() return menu_x,menu_y end, Height=function() return 34 end,
+        components[key]=stub{key=key,SetStateText=function(_,text) prompt=text end,
+            Destroy=function() components[key]=nil end,
+            Position=function() error("unexpected HUD position query") end,
             SetDockOffset=function(_,x,y) if key=="aedf_recovery" then panel_x,panel_y=x,y end end}
+        return components[key]
     end,
-    get_screen_resolution=function() return 1920,1080 end,
+    get_screen_resolution=function() return width,height end,
     trigger_event=function(_,event)
         if event=="ScriptEventArchaonDevastatedProvince" and listeners.ArchaonDevastatesProvince then
             listeners.ArchaonDevastatesProvince[2]()
@@ -72,6 +77,7 @@ core = stub{
 climate_change = stub{}
 UIComponent, uicomponent_descended_from = identity, yes
 find_uicomponent = function(parent,child)
+    if components[child] then return components[child] end
     if child=="menu_bar" then return core end
     if child=="button_txt" then return stub{SetText=function(_,text) labels[parent.key]=text end} end
 end
@@ -443,10 +449,11 @@ cm.set_settlement_devastated_state=function(_,settlement,state)
 end
 tick()
 click("aedf_menu")
-assert(panel_x==63 and panel_y==94 and #refreshed==0)
-menu_x,menu_y=1510,900
+assert(panel_x==16 and panel_y==88 and #refreshed==0)
+width,height=510,370
 click("aedf_action_4")
-assert(panel_x==1420 and panel_y==1080-262-37)
+assert(panel_x==10 and panel_y==370-262-37)
+width,height=1920,1080
 assert(table.concat(refreshed,",")=="1,2,3" and prompt:find("Refresh ruin models (3)",1,true))
 assert(p.devastated_provinces_total==1)
 click("aedf_no")
@@ -459,3 +466,33 @@ tick()
 click("aedf_menu")
 click("aedf_action_4")
 assert(#refreshed==3 and p.devastated_provinces_total==0)
+
+-- Reproduce a slow load, an immediate double-click and a rebuilt HUD.
+setup(2,2)
+components={}
+listeners.aedf_menu=nil
+local pending,dismissed={},nil
+cm.callback=function(_,fn) pending[#pending+1]=fn end
+core.progress_on_loading_screen_dismissed=function(_,fn) dismissed=fn end
+tick()
+assert(#pending==1 and not components.aedf_menu)
+table.remove(pending,1)()
+assert(dismissed and not listeners.aedf_menu)
+dismissed()
+assert(components.aedf_menu and not components.aedf_recovery)
+click("aedf_menu")
+assert(not listeners.aedf_menu[1]({string="aedf_menu"}) and #pending==1)
+components.aedf_menu.Position=function() error("stale HUD reference") end
+components.aedf_menu=nil
+table.remove(pending,1)()
+assert(components.aedf_recovery and panel_x==16 and panel_y==88)
+click("aedf_no")
+click("aedf_menu")
+cm.is_local_players_turn=no
+table.remove(pending,1)()
+assert(not components.aedf_recovery)
+cm.is_local_players_turn=yes
+click("aedf_menu")
+core.is_loading_screen_visible=yes
+table.remove(pending,1)()
+assert(not components.aedf_recovery)

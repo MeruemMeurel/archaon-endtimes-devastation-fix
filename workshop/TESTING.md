@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+Avoid Beta 9. For Beta 10, use a copy of the affected save. First check whether the campaign stays stable with the mod disabled. Exit without saving. With only the main pack enabled, wait for the button to appear on your turn, then click once. Leave the model refresh command alone. If the panel fails to appear, stop testing and keep the latest script log and crash dump. Look for `[AEDF]` entries from `initial scan started` through `menu ready`, `menu clicked`, `opening overview` and `panel visible`.
+
 For Beta 9, compare an invisible old ruin and a visible new one at the same camera distance. Save and reload before using **Refresh ruin models**. Record any change. Open the panel under the button, run the command once and check whether both names appear. Compare the map again, then reload a new save. Check the province total, occupied towns and ordinary ruins. If a listed ruin stays invisible, capture its `[AEDF] refresh` log line.
 
 For Beta 8, check the panel in Italian and English. Restart WH3 after switching languages and load the same save. Check the menu title, map names, bonus signs, history and exclusions. Look for clipped text, especially at higher UI scales.

@@ -206,11 +206,15 @@ cm:add_first_tick_callback(function()
         log(item.province .. (manual and " manual" or " automatic") .. " Vermintide -> Chaos " .. before .. " -> " .. a.persistent.devastated_provinces_total)
     end
 
-    local panel, camera, menu
+    local panel_open, camera
+    local menu_x, menu_y = 16, 48
     local function close()
         core:remove_listener(id)
-        if panel then panel:Destroy() end
-        panel = nil
+        if panel_open then
+            local panel = find_uicomponent(core:get_ui_root(), id)
+            if panel then panel:Destroy() end
+        end
+        panel_open = false
     end
 
     local function finish()
@@ -230,15 +234,13 @@ cm:add_first_tick_callback(function()
         rows = rows or {}
         local height = (overview and 265 or (not answer and 262 or 206)) + #rows * 37 + (actions and #actions * 37 or 0)
         local w,h = core:get_screen_resolution()
-        panel = core:get_or_create_component(id, "ui/templates/panel_frame.twui.xml")
+        local panel = core:get_or_create_component(id, "ui/templates/panel_frame.twui.xml")
+        if not panel then return log("panel creation failed") end
+        panel_open = true
         panel:Resize(500, height, false)
         panel:SetDockingPoint(1)
-        local x, y = 16, 88
-        if menu then
-            x, y = menu:Position()
-            y = y + menu:Height() + 6
-        end
-        panel:SetDockOffset(math.max(0, math.min(x, w - 500)), math.max(0, math.min(y, h - height)))
+        -- Use fixed offsets during HUD reconstruction. The button is 34 pixels tall.
+        panel:SetDockOffset(math.max(0, math.min(menu_x, w - 500)), math.max(0, math.min(menu_y + 40, h - height)))
         panel:SetTextHAlign("centre")
         panel:SetTextVAlign("top")
         panel:SetStateText("\n" .. text, id)
@@ -275,6 +277,7 @@ cm:add_first_tick_callback(function()
         end
         panel:PropagatePriority(99)
         panel:SetVisible(true)
+        log("panel visible")
         core:add_listener(id, "ComponentLClickUp", function(ctx)
             return commands[ctx.string] ~= nil or locations[ctx.string] ~= nil or ctx.string == "aedf_yes" or ctx.string == "aedf_no" or ctx.string == "aedf_later"
         end, function(ctx)
@@ -470,22 +473,37 @@ cm:add_first_tick_callback(function()
         })
     end
 
+    local ready, opening = false, false
     local function install_menu()
-        if audit_only or not active() then return end
+        if not ready or audit_only or not active() then return end
         local root = core:get_ui_root()
         local bar = find_uicomponent(root, "menu_bar")
-        menu = button(bar or root, "aedf_menu", t.menu, 16, 48, 202)
+        button(bar or root, "aedf_menu", t.menu, menu_x, menu_y, 202)
         core:remove_listener("aedf_menu")
         core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
-            return ctx.string == "aedf_menu" and cm:is_local_players_turn() and active()
+            return ctx.string == "aedf_menu" and not opening
         end, function()
-            finish()
-            show_overview()
+            log("menu clicked")
+            opening = true
+            cm:callback(function()
+                opening = false
+                if core:is_loading_screen_visible() or not cm:is_local_players_turn() or not active() then
+                    return log("menu unavailable during loading or outside the player's turn")
+                end
+                log("opening overview")
+                finish()
+                show_overview()
+            end, 0.1)
         end, true)
+        log("menu ready")
     end
 
     local function initial_scan()
-        if not panel then scan(false) end
+        log("initial scan started")
+        scan(false)
+        log("initial scan finished")
+        ready = true
+        install_menu()
     end
     if audit_only then
         cm:callback(initial_scan, 2)
@@ -496,19 +514,20 @@ cm:add_first_tick_callback(function()
         end, true)
         return
     end
-    cm:callback(install_menu, 1)
     core:add_listener("aedf_occupied", "ScriptedEventRegionDevastated", function(ctx)
         return ctx:devastation_culture_key() == chaos and active() and not ctx:region():is_abandoned()
     end, function(ctx)
         local key = ctx:region():name()
         cm:callback(function() clear_occupied_lock(cm:get_region(key)) end, 0.5)
     end, true)
-    cm:callback(initial_scan, 2)
+    cm:callback(function()
+        core:progress_on_loading_screen_dismissed(initial_scan)
+    end, 2)
     core:add_listener("aedf_path", "DilemmaChoiceMadeEvent", function(ctx)
         return ctx:dilemma() == a.config.short_victory_dilemma_key
     end, function() cm:callback(install_menu, 0.5) end, true)
     core:add_listener("aedf_turn_end", "FactionTurnEnd", function(ctx)
-        return panel ~= nil and ctx:faction():name() == a.config.archaon_faction_key
+        return panel_open and ctx:faction():name() == a.config.archaon_faction_key
     end, finish, true)
 
     core:add_listener("aedf_reoccupied", "RegionFactionChangeEvent", function(ctx)
@@ -537,7 +556,7 @@ cm:add_first_tick_callback(function()
             if not item then return end
             if item.auto then
                 recover(item, false)
-            elseif cm:is_local_players_turn() and not panel and not cm:get_saved_value("aedf_paused") then
+            elseif ready and cm:is_local_players_turn() and not panel_open and not cm:get_saved_value("aedf_paused") then
                 camera = {cm:get_camera_position()}
                 confirm(item)
             end

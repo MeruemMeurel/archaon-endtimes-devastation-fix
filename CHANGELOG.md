@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.10
+
+- Two crashes were reported after clicking The End Times shortly after loading Beta 9. Avoid that build. The cause remains unconfirmed.
+- The main pack now waits for loading and the first scan to finish before adding the button. It handles the click after the UI event, ignores repeated clicks during that delay and checks the turn again before opening.
+- The panel uses fixed offsets below the default button position. It no longer reads the button's position or height. Script logs include startup and menu events.
+
 ## 0.1.0-beta.9
 
 - The panel opens under The End Times button and stays within the screen edges.

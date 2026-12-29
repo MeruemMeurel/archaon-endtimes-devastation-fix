@@ -1,10 +1,10 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Download Beta 9](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.9) · [Beta 8](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.8) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Test Beta 10](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.10) · [Beta 8](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.8) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
-**Back up your save before enabling the mod.** This experimental beta uses the 9.0.6 scripts. It still needs testing in game.
+**Avoid Beta 9.** Two crashes were reported after opening the menu shortly after loading. Beta 10 changes the startup sequence. The cause is still under investigation. Test on a copy of your save. This experimental beta uses the 9.0.6 scripts. It still needs testing in game.
 
 ## Installation
 
@@ -39,7 +39,7 @@ Winning the final Vermintide battle may let the game reassess a province the nex
 
 ### Using the panel
 
-The panel opens directly below **The End Times**. If the panel would extend past the edge of the screen, it shifts inward.
+The panel opens below the default position of **The End Times** once the initial scan finishes. If the panel would extend past the edge of the screen, it shifts inward.
 
 If a ruined settlement looks empty, try **Refresh ruin models** on a copy of your save. This experimental command asks the game to reapply its devastated state to qualifying ruins, including ones already visible. The list shows which settlements received the request. Only the game can show whether the models reappeared.
 

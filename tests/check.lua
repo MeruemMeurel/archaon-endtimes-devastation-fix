@@ -12,12 +12,16 @@ generate_SCRIPTED_MISSION_objective = noop
 generate_DESTROY_FACTION_objective = noop
 local listeners, regions, effects = {}, {}, {}
 local increments, completions = 0, 0
+local prompt, focus, restored
 table.size=function(t) return #t end
 local function list(items)
     return {is_null_interface=no, num_items=function() return #items end, item_at=function(_,i) return items[i+1] end}
 end
 local function stub(t) return setmetatable(t, {__index=function() return noop end}) end
 cm = stub{
+    get_camera_position=function() return 1,2,3,4,5 end,
+    scroll_camera_to_region=function(_,_,key) focus=key end,
+    set_camera_position=function(_,...) restored=table.concat({...},",") end,
     increase_scripted_mission_count=function() increments=increments+1 end,
     complete_scripted_mission_objective=function() completions=completions+1 end,
     is_multiplayer=no, is_faction_human=yes, is_new_game=yes, is_local_players_turn=yes,
@@ -31,6 +35,8 @@ cm = stub{
     end
 }
 core = stub{
+    SetStateText=function(_,text) prompt=text end,
+    get_screen_resolution=function() return 1920,1080 end,
     trigger_event=function(_,event)
         if event=="ScriptEventArchaonDevastatedProvince" and listeners.ArchaonDevastatesProvince then
             listeners.ArchaonDevastatesProvince[2]()
@@ -50,7 +56,10 @@ core = stub{
 climate_change = stub{}
 UIComponent, uicomponent_descended_from = identity, yes
 find_uicomponent = function(_,_,child) if child then return core end end
-common = {get_localised_string=identity}
+common = {get_localised_string=function(key)
+    if key=="regions_onscreen_1" then return "Clar Karond" end
+    if key=="provinces_onscreen_peaks" then return "Obsidian Peaks" end
+end}
 dofile(campaign .. "wh3_campaign_devastation_manager.lua")
 dofile(campaign .. "wh3_dlc29_archaon_narrative.lua")
 local a,dm = archaon_narrative,devastation_manager
@@ -125,6 +134,44 @@ p.devastated_province_key_list={"peaks"}
 tick()
 assert(p.devastated_provinces_total==0)
 local function click(button) listeners.aedf_recovery[2]({string=button}) end
+setup(3,1)
+tick()
+assert(prompt:find("Partial Archaon evidence",1,true))
+click("button_tick")
+assert(focus=="1" and prompt:find("1/1  Obsidian Peaks",1,true))
+assert(prompt:find("Clar Karond - Both markers",1,true) and prompt:find("Ruins 3/4",1,true))
+assert(prompt:find("2 - Ruin",1,true) and prompt:find("4 - Settled",1,true))
+click("button_cancel")
+assert(restored=="1,2,3,4,5" and p.devastated_provinces_total==0)
+setup(4,0)
+focus=nil
+tick()
+assert(prompt:find("No Archaon occupation block",1,true))
+click("button_cancel")
+assert(not focus and p.devastated_provinces_total==0)
+local ten={}
+for i=1,10 do
+    setup(4,0)
+    local area=regions
+    for _,r in ipairs(area) do
+        local key=tostring(#ten+1)
+        r.name=function() return key end
+        r.event_area_name=function() return "area"..i end
+        r.province=function() return {key=function() return "province"..i end} end
+        r.regions_in_same_event_area=function() return list(area) end
+        dm.persistent[key]=dm.persistent["1"]
+        table.insert(ten,r)
+    end
+end
+regions=ten
+tick()
+assert(prompt:find("No Archaon occupation block (10)",1,true))
+click("button_tick")
+for i=1,10 do
+    assert(prompt:find(i.."/10  province"..i,1,true) and focus==tostring(i*4-3))
+    click("button_cancel")
+end
+assert(p.devastated_provinces_total==0 and restored=="1,2,3,4,5")
 setup(3,1)
 raze(lord)
 assert(p.devastated_provinces_total==0)

@@ -1,6 +1,6 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Download the beta](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.2) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Download the beta](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.3) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 This single-player mod for Total War: WARHAMMER III – Immortal Empires helps Archaon recover credit for provinces assigned to the Vermintide on the **Lord of the End Times** path.
 
@@ -21,6 +21,22 @@ The mod checks Vermintide devastation when you load a campaign and after Archaon
 - **Manual review** is available when more than half the regions are abandoned but the evidence is inconclusive. The fraction shows ruined regions out of the total. Select the check mark to claim a province for Chaos or the cross to leave it unchanged. Genuine Skaven devastation can appear in the list. Only confirm provinces razed by Archaon or his direct vassals. You can review skipped provinces again on reload.
 - A new raze during your turn may open the confirmation dialog directly. Reload during your turn to review uncertain cases from an AI turn.
 - The mod skips areas below the threshold, previously credited provinces, mixed or incomplete records, forced Skaven devastation and Thanquol's devastation. Reload after temporary effects expire to scan again. Once Skaven devastation has disappeared, ruins alone cannot establish who razed the province.
+
+### Reading the review screen
+
+The number in each opening prompt counts **candidates awaiting your decision**. Opening the list grants no credit. Provinces with an Archaon occupation block appear first. Those without a block have a separate prompt. Select X at a group prompt to skip that entire group.
+
+During review the camera moves to a ruined settlement. The first fraction shows progress through the group. The Ruins fraction counts abandoned settlements in this area. The camera returns to its starting position after review.
+
+| Settlement status | Meaning |
+|---|---|
+| Both markers | Archaon's occupation block and the devastated settlement type |
+| Archaon block | Occupation block only, which can spread across an area |
+| Devastated | Devastated settlement type without the block |
+| Ruin | Abandoned with neither marker |
+| Settled | Currently occupied |
+
+If you cannot identify a province, skip it. The map and settlement names help you recognize the area, but cannot prove who razed it.
 
 Winning the Vermintide battle may allow a later ownership change to trigger a reassessment. The scripts do not guarantee that victory will restore every province. Reaching eight provinces completes one of the long victory objectives.
 

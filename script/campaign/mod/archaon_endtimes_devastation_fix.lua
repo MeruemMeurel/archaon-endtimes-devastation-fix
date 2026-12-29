@@ -5,7 +5,13 @@ local function log(text)
     out("[AEDF] " .. text)
 end
 
-local function ask(text, answer)
+local function display_name(prefix, key)
+    local name = common.get_localised_string(prefix .. key)
+    if name and name ~= "" and name ~= prefix .. key then return name end
+    return (key:gsub("^wh%d+_main_", ""):gsub("^wh%d+_combi_", ""):gsub("_", " "))
+end
+
+local function ask(text, answer, beside_map)
     local root = core:get_ui_root()
     local box = UIComponent(root:CreateComponent(id, "UI/Common UI/dialogue_box"))
     local label = find_uicomponent(root, id, "DY_text")
@@ -15,6 +21,10 @@ local function ask(text, answer)
         return
     end
     label:SetStateText(text, id)
+    if beside_map then
+        local width = core:get_screen_resolution()
+        box:SetDockOffset(math.max(0, math.floor(width / 2) - 235), 0)
+    end
     box:PropagatePriority(99)
     box:LockPriority()
     core:add_listener(id, "ComponentLClickUp", function(ctx)
@@ -49,6 +59,7 @@ cm:add_first_tick_callback(function()
         local area = region:regions_in_same_event_area()
         if not area or area:is_null_interface() then return end
         local n, marked, ruins = area:num_items(), 0, 0
+        local details, evidence, focus = {}, 0, nil
         for i = 0, n - 1 do
             local r = area:item_at(i)
             local state = dm.persistent[r:name()]
@@ -64,15 +75,29 @@ cm:add_first_tick_callback(function()
             local abandoned = r:is_abandoned()
             local blocked = r:has_effect_bundle(data.block_occupation_effect_bundle)
             local kind = r:settlement():settlement_type_key()
+            local status = "Settled"
             if abandoned then
                 ruins = ruins + 1
-                if blocked and kind == data.settlement_type then marked = marked + 1 end
+                status = "Ruin"
+                if blocked then
+                    evidence = evidence + 1
+                    status = "Archaon block"
+                    if kind == data.settlement_type then
+                        marked = marked + 1
+                        status = "Both markers"
+                    end
+                elseif kind == data.settlement_type then
+                    status = "Devastated"
+                end
+                if not focus or blocked then focus = r:name() end
             end
+            details[#details + 1] = display_name("regions_onscreen_", r:name()) .. " - " .. status
             log(pk .. " " .. r:name() .. " abandoned=" .. tostring(abandoned) .. " blocked=" .. tostring(blocked) .. " type=" .. tostring(kind))
         end
         log(pk .. " Vermintide ruins=" .. ruins .. "/" .. n .. " Archaon=" .. marked)
         if ruins * 2 > n and a:should_region_be_devastated(region) then
-            return {key=key, province=pk, auto=marked * 2 > n, count=ruins .. "/" .. n}
+            return {key=key, province=pk, auto=marked * 2 > n, count=ruins .. "/" .. n,
+                evidence=evidence, details=details, focus=focus}
         end
     end
 
@@ -93,18 +118,19 @@ cm:add_first_tick_callback(function()
         log(item.province .. (manual and " manual" or " automatic") .. " Vermintide -> Chaos " .. before .. " -> " .. a.persistent.devastated_provinces_total)
     end
 
-    local function confirm(item, next_item)
-        local name = common.get_localised_string("provinces_onscreen_" .. item.province)
-        if not name or name == "" then name = item.province end
-        ask(name .. " (" .. item.count .. " regions in ruins)\nClaim this province for Chaos?\nConfirm only if Archaon or his direct vassals razed it.", function(yes)
+    local function confirm(item, next_item, progress)
+        local name = display_name("provinces_onscreen_", item.province)
+        local text = (progress or "") .. name .. "\nRuins " .. item.count .. "  |  Archaon blocks " .. item.evidence
+            .. "\n" .. table.concat(item.details, "\n") .. "\nClaim for Chaos?  Tick = claim, X = skip"
+        ask(text, function(yes)
             if yes then recover(item, true) end
             if next_item then next_item() end
-        end)
+        end, true)
     end
 
     local function scan()
         if not active() then return end
-        local seen, pending, automatic = {}, {}, {}
+        local seen, pending, automatic, unmarked = {}, {}, {}, {}
         local regions = cm:model():world():region_manager():region_list()
         for i = 0, regions:num_items() - 1 do
             local r = regions:item_at(i)
@@ -113,21 +139,39 @@ cm:add_first_tick_callback(function()
                 if area and not seen[area] then
                     seen[area] = true
                     local item = inspect(r)
-                    if item then table.insert(item.auto and automatic or pending, item) end
+                    if item then
+                        local group = item.auto and automatic or (item.evidence > 0 and pending or unmarked)
+                        table.insert(group, item)
+                    end
                 end
             end
         end
-        log("automatic=" .. #automatic .. " manual=" .. #pending .. " audit=" .. tostring(audit_only))
+        log("automatic=" .. #automatic .. " partial=" .. #pending .. " unmarked=" .. #unmarked .. " audit=" .. tostring(audit_only))
         if audit_only then return end
         for _, item in ipairs(automatic) do recover(item, false) end
-        if #pending == 0 then return end
-        local function review(i)
-            local item = pending[i]
-            if not item then return end
-            confirm(item, function() review(i + 1) end)
+        if #pending + #unmarked == 0 then return end
+        local camera
+        local function finish()
+            if camera then cm:set_camera_position(unpack(camera)) end
         end
-        ask("Archaon | Unverified provinces (" .. #pending .. ")\nReview them one at a time?", function(yes)
-            if yes then review(1) end
+        local function review(group, i, done)
+            local item = group[i]
+            if not item then return done() end
+            camera = camera or {cm:get_camera_position()}
+            cm:scroll_camera_to_region(a.config.archaon_faction_key, item.focus, 0.6)
+            cm:callback(function()
+                confirm(item, function() review(group, i + 1, done) end, i .. "/" .. #group .. "  ")
+            end, 0.7)
+        end
+        local function review_unmarked()
+            if #unmarked == 0 then return finish() end
+            ask("No Archaon occupation block (" .. #unmarked .. ")\nThese ruins may be Skaven. No credit granted.\nReview on the map anyway?\nX skips this entire group.", function(yes)
+                if yes then review(unmarked, 1, finish) else finish() end
+            end)
+        end
+        if #pending == 0 then return review_unmarked() end
+        ask("Partial Archaon evidence (" .. #pending .. ")\nThese provinces have not been credited.\nReview on the map?\nOnly claim land razed by Archaon or his vassals.", function(yes)
+            if yes then review(pending, 1, review_unmarked) else review_unmarked() end
         end)
     end
 

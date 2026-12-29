@@ -96,7 +96,7 @@ cm:add_first_tick_callback(function()
     local function confirm(item, next_item)
         local name = common.get_localised_string("provinces_onscreen_" .. item.province)
         if not name or name == "" then name = item.province end
-        ask(name .. " (" .. item.count .. ")\nArchaon o vassalli? Attribuire al Caos?\nRazed by Archaon or vassals? Claim for Chaos?", function(yes)
+        ask(name .. " (" .. item.count .. " regions in ruins)\nClaim this province for Chaos?\nConfirm only if Archaon or his direct vassals razed it.", function(yes)
             if yes then recover(item, true) end
             if next_item then next_item() end
         end)
@@ -126,7 +126,7 @@ cm:add_first_tick_callback(function()
             if not item then return end
             confirm(item, function() review(i + 1) end)
         end
-        ask("Archaon | " .. #pending .. " province dubbie. Esaminarle?\nReview unverified provinces?", function(yes)
+        ask("Archaon | Unverified provinces (" .. #pending .. ")\nReview them one at a time?", function(yes)
             if yes then review(1) end
         end)
     end

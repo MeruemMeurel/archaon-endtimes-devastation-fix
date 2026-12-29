@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.2
+
+- Switched all recovery prompts and documentation to English.
+- Documented how other factions handle devastation. Gameplay remains limited to Archaon.
+
 ## 0.1.0-beta.1
 
-- Controllo delle devastazioni dei Tantiratti su campagne esistenti e nuove distruzioni di Archaon e dei vassalli diretti.
-- Recupero automatico con doppio riscontro e revisione manuale bilingue delle province dubbie.
-- Variante diagnostica separata, test Lua 5.1 e miniatura per il Workshop.
-- Test in gioco ancora da eseguire.
+- Added Vermintide checks for existing saves and new razes by Archaon and his direct vassals.
+- Added automatic recovery using two settlement markers and manual review for uncertain provinces.
+- Included a separate audit pack, Lua 5.1 tests and a Workshop thumbnail.
+- In-game testing is still pending.

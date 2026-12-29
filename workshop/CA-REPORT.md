@@ -6,21 +6,23 @@ Suggested reply to [report 17801](https://community.creative-assembly.com/total-
 
 Hi Creative Assembly QA team,
 
-I encountered the same issue in an Immortal Empires campaign as Archaon. After choosing Lord of the End Times, I saw Vermintide devastation in Obsidian Peaks while my long victory counter stayed at 0/8. I investigated the 9.0.6 campaign scripts and found a possible explanation.
+I ran into this in my Immortal Empires campaign as Archaon. I'd chosen Lord of the End Times, but Obsidian Peaks showed Vermintide devastation and my long victory counter was still at 0/8.
 
-In wh3_campaign_devastation_manager.lua, update_province_devastation_for_region retains an existing valid claim and checks the Vermintide before Archaon for new claims. The Vermintide counts abandoned regions regardless of who razed them. Archaon's objective listener requires Chaos devastation. As a result, razes by Archaon can satisfy the Vermintide condition first.
+I couldn't tell who had razed every settlement in my save, so I tried a four-region example with the 9.0.6 campaign scripts. On the third raze, the game scripts gave the province to the Skaven with the invasion active and to Chaos with it turned off. This was an offline test using the original devastation manager and Vermintide eligibility function. I simulated the campaign data and engine events. I still need to confirm the result in a clean game.
 
-A controlled reproduction would help distinguish this from pre-existing ruins.
+I think the order of the checks may explain it. In wh3_campaign_devastation_manager.lua, update_province_devastation_for_region keeps any valid claim already in place. For new claims it checks the Vermintide before Archaon. The Vermintide counts abandoned regions regardless of who razed them, so it can qualify first even when Archaon did all the razing. His objective only counts Chaos devastation.
 
-1. In single-player Immortal Empires, choose Lord of the End Times and let the main Vermintide invasion begin.
-2. Select an intact four-region area without a forced Skaven effect or Thanquol's devastation. Save before razing a third settlement after razing the first two as Archaon.
-3. Raze the third settlement and compare the area's devastation culture, long victory counter and Lord of the End Times bonuses before and after the action.
-4. Repeat with a direct vassal, then with only one qualifying raze and two unrelated ruins as a negative control.
+Could you try the following in game?
 
-I would expect three qualifying razes out of four to award Chaos devastation once. Can you confirm whether ruins created before the path choice or by unrelated factions should count?
+1. In single-player Immortal Empires, choose Lord of the End Times and wait for the main Vermintide invasion.
+2. Find four intact settlements in the same event area. Avoid areas affected by forced Skaven devastation or Thanquol. Raze two settlements as Archaon, then save.
+3. Raze the third settlement. Compare the devastation type, long victory counter and Lord of the End Times bonuses with the save from step 2.
+4. Repeat with a direct vassal. For comparison, try an area with two unrelated ruins and just one settlement razed by Archaon.
 
-I built an [unofficial Lua workaround](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix) that tracks new razes and reuses the vanilla devastation events for eligible areas. It also offers optional manual recovery for ambiguous older saves. In a four-region offline test using the 9.0.6 manager and Vermintide eligibility function, the third raze initially produced a Skaven claim with the invasion active and a Chaos claim without it. With the workaround, the final count was one in both cases. Engine events and campaign data were simulated. The mod is a diagnostic reference and does not establish the result of a clean in-game reproduction.
+I'd expect three qualifying razes out of four to give Chaos credit once. Should ruins from before I chose the path count? What about settlements razed by unrelated factions?
 
-For a native fix, could you check the razing faction at the time of destruction and review claim priority when the qualifying majority belongs to Archaon? Forced Skaven effects, Thanquol and previously credited provinces need separate handling.
+I put together an [unofficial Lua workaround](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix) that records who razed each settlement and uses the game's own devastation events to restore credit. It also lets players review older saves when the evidence is unclear. With the workaround, the offline test counted one province in both cases.
 
-Thank you for investigating.
+Could you check who razed each settlement at the time and whether Archaon should take priority when he and his vassals account for a majority? Forced Skaven effects, Thanquol and provinces that already counted would still need separate handling.
+
+Thank you for looking into this.

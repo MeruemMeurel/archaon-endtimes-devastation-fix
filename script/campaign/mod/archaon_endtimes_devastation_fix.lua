@@ -205,7 +205,7 @@ cm:add_first_tick_callback(function()
     local function confirm(item, next_item, progress)
         local name = display_name("provinces_onscreen_", item.province)
         local text = (progress or "") .. name .. "\nRuins " .. item.count .. "  |  Archaon evidence " .. item.evidence
-            .. "\nClick a settlement to inspect it on the map.\nClaim only if Archaon or his vassals razed it."
+            .. "\nClick a settlement to find it on the map.\nOnly claim if you or your vassals razed over half."
         ask(text, function(yes)
             if yes then recover(item, true) end
             if next_item then next_item() else finish() end
@@ -239,7 +239,7 @@ cm:add_first_tick_callback(function()
         for _, item in ipairs(automatic) do recover(item, false) end
         if cm:get_saved_value("aedf_paused") or not cm:is_local_players_turn() then return end
         if #pending + #unmarked == 0 then
-            if manual then ask("Devastation review\nNo provinces need manual review.") end
+            if manual then ask("No provinces to review right now.") end
             return
         end
         local function review(group, i, done)
@@ -251,12 +251,12 @@ cm:add_first_tick_callback(function()
         end
         local function review_unmarked()
             if not manual or #unmarked == 0 then return finish() end
-            ask("No Archaon evidence (" .. #unmarked .. ")\nThese ruins may be Skaven. No credit granted.\nReview on the map anyway?\nSkip for now pauses review until you reopen it.", function(yes)
+            ask("No Archaon evidence (" .. #unmarked .. ")\nThese may be Skaven ruins. None count yet.\nReview them on the map?\nSkip for now pauses prompts until you return.", function(yes)
                 if yes then review(unmarked, 1, finish) else finish() end
             end)
         end
         if #pending == 0 then return review_unmarked() end
-        ask("Partial Archaon evidence (" .. #pending .. ")\nThese provinces have not been credited.\nReview on the map?\nOnly claim land razed by Archaon or his vassals.", function(yes)
+        ask("Partial Archaon evidence (" .. #pending .. ")\nThese provinces don't count toward your total yet.\nDid you or your vassals raze over half?\nCheck each province on the map.", function(yes)
             if yes then review(pending, 1, review_unmarked) else review_unmarked() end
         end)
     end
@@ -299,9 +299,9 @@ cm:add_first_tick_callback(function()
         local tick = total >= goal and " [[img:ui/skins/default/bullet_point_tick.png]][[/img]]" or ""
         local text = "[[img:ui/flags/wh_main_chs_chaos/mon_24.png]][[/img]] The End Times [[img:icon_corruption_chs]][[/img]]"
             .. "\nDevastated provinces  " .. total .. "   |   Goal  " .. goal .. tick
-            .. "\n\nLeader's army ward save   " .. percent(data.devastation_bonus_effect_key_ward)
+            .. "\n\nWard save for the leader's army   " .. percent(data.devastation_bonus_effect_key_ward)
             .. "\nArmy upkeep   " .. percent(data.devastation_bonus_effect_key_upkeep)
-            .. "\nRazing, looting and sacking income   " .. percent(data.devastation_bonus_effect_key_income)
+            .. "\nIncome from razing, looting and sacking   " .. percent(data.devastation_bonus_effect_key_income)
         ask(text, function(yes)
             if not yes then return finish() end
             cm:set_saved_value("aedf_paused", false)

@@ -1,41 +1,45 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Download the beta](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.5) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Download Beta 6](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.6) · [Beta 5](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.5) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
-This single-player mod for Total War: WARHAMMER III – Immortal Empires helps Archaon recover credit for provinces assigned to the Vermintide on the **Lord of the End Times** path.
+In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
-**Experimental beta based on the 9.0.6 scripts. In-game testing is still pending. Back up your save before enabling the mod.**
+**Back up your save before enabling the mod.** This experimental beta uses the 9.0.6 scripts. It still needs testing in game.
 
 ## Installation
 
 1. Close the game and copy your save outside the game and cloud sync folders. On Windows, check `%APPDATA%\The Creative Assembly\Warhammer3\save_games`. Keep a backup from before the final battle. For the first test, use a campaign that allows manual saves.
-2. Browse the local WH3 files in Steam. Copy **one pack at a time** into `data` and enable it in the Mod Manager. Both packs use the same Lua path. No console is required.
-3. For a read-only check, start with `archaon_endtimes_devastation_fix_audit.pack`. Load a copy of your save and wait a few seconds. The audit pack only writes diagnostic messages through `out`. With script logging enabled, search the campaign log for `[AEDF]`. This pack shows no dialogs.
+2. Browse the local WH3 files in Steam. Copy **one pack at a time** into `data` and enable it in the Mod Manager. Both packs use the same Lua path, so they can't run together. You don't need a console.
+3. For a read-only check, start with `archaon_endtimes_devastation_fix_audit.pack`. Load a copy of your save and wait a few seconds. The audit pack runs silently and writes messages through `out`. If you've enabled script logging, search the campaign log for `[AEDF]`.
 4. Exit the game, remove the audit pack and enable `archaon_endtimes_devastation_fix.pack`. Reload your copy. **The main pack can change campaign state automatically.** Wait for notifications to finish before saving to a new slot.
 
 ## Province recovery
 
-The mod checks Vermintide devastation when you load a campaign and after Archaon or a direct vassal razes a settlement. It uses the game's own events to update climate, objective progress and bonuses. The original scripts and reward values stay unchanged.
+The mod checks provinces assigned to the Vermintide when you load a campaign and after Archaon or a direct vassal razes a settlement. It uses the game's own events to update the climate, objective and bonuses. It leaves the original scripts and reward values alone.
 
-- **New razes** are recorded by region while the main pack and the Lord of the End Times path are active. The record stores the faction and its relationship to Archaon at that moment. Becoming a vassal later does not change past credit. Reoccupation clears the record.
-- **Automatic recovery** requires more than half of all regions in the event area to be abandoned with qualifying evidence. A recorded raze by Archaon or a direct vassal qualifies. For older ruins without a record, the mod requires both the occupation block and the devastated settlement type. A known third-party raze takes precedence over indirect markers.
-- **Manual review** covers uncertain cases where a qualifying majority is still possible. Genuine Skaven devastation can appear in the list. Only confirm provinces razed by Archaon or his direct vassals.
-- The mod skips areas below the threshold, previously credited provinces, mixed or incomplete devastation records, forced Skaven effects and Thanquol's devastation. After temporary effects expire, reopen the review to scan again. The mod only converts areas still assigned to the Vermintide.
+For a province to count automatically, Archaon or his direct vassals must have razed more than half the regions in the event area. In a four-region area, that means three. Here's how the mod checks each ruin.
+
+- While the main pack and the destruction path are active, the mod records who razed each settlement. A vassal's raze counts if they were a direct vassal at the time. A later treaty doesn't change that record.
+- For older ruins, the mod looks for both Archaon's occupation block and the devastated settlement type. If the record says another faction razed the settlement, that record takes precedence.
+- If a majority is still possible but the evidence is incomplete, you can review the province. A single blocked settlement and several ordinary ruins leave room for doubt. Some of those ruins may be the Skaven's work.
+
+The mod only converts areas still assigned to the Vermintide. It skips areas below the threshold, provinces you've already earned, mixed or incomplete devastation records, forced Skaven effects and Thanquol's devastation. When temporary effects expire, reopen the review to check again.
+
+Winning the final Vermintide battle may let the game reassess a province the next time it changes hands. Victory alone may leave some provinces unchanged. Eight credited provinces complete one of the long victory objectives.
 
 ### Using the side panel
 
-On your turn, choose **The End Times** below the top-left campaign menu. The overview shows the total credited by the narrative, including provinces beyond the objective target. It reads ward save, upkeep and income modifiers from the active Lord of the End Times effect bundle. These are the contributions from this mechanic alone. If a value cannot be read with a positive count, the panel shows **Unavailable**.
+On your turn, open **The End Times** below the top-left campaign menu. You can check your total here even after you've reached eight provinces. The panel shows how much Lord of the End Times contributes to ward save, upkeep and income. If you've earned at least one province and the panel can't read a bonus from the active effect bundle, it shows **Unavailable**.
 
-Opening the overview does not grant credit. Choose **Review provinces** to scan again and resume manual prompts. The opening group count shows candidates awaiting review. Provinces with partial evidence appear first. Provinces without evidence only appear when you explicitly choose **Review provinces**. A province with a single blocked settlement and several ordinary ruins is still uncertain. If you did not raze a strict majority after taking the path, skip or exclude it.
+**Credited provinces** lists the provinces the game has counted. **Raze history** shows the newest razes first, with the turn, settlement and faction. History starts when you enable this version on the destruction path. If someone resettles a ruin, the mod clears the current record but keeps the entry in your history.
 
-- **Credited provinces** lists every province in the original narrative's saved list.
-- **Raze history** shows the newest recorded razes first, with turn, settlement and faction. History starts when you enable this version on the destruction path. The historical log survives reoccupation. The current attribution resets on reoccupation.
-- **Exclude until restored** keeps a province out of both automatic and manual recovery, including after reload. **Restore all excluded provinces** clears those exclusions. Select **Review provinces** to run a fresh scan.
+Opening the overview won't give you credit. Choose **Review provinces** to scan again and resume any paused prompts. The first number you see in each group tells you how many provinces await a decision. Those with some evidence come first. You'll only see the group without evidence when you start a review yourself.
 
-- **Review** opens a group. **Skip group** leaves the whole group unchanged.
-- Click a settlement row to center the camera. You can also move the camera and click the map outside the panel. Selecting a settlement does not grant credit.
-- **Claim** converts the displayed province to Chaos. **Next** leaves it unchanged and continues. The first fraction shows progress through the group. The Ruins fraction counts abandoned settlements.
-- **Skip for now** closes the panel and suspends manual prompts until you choose **The End Times → Review provinces**. The pause is saved with the campaign. Tracking and automatic recovery continue. Reopening starts a fresh scan. Closing the review restores the starting camera position.
+- Choose **Review** to open a group or **Skip group** to leave it unchanged.
+- Click a settlement row to center the camera. You can also move the camera and click the map outside the panel. Selecting a settlement doesn't give you credit.
+- The first fraction shows your place in the group. **Ruins** shows how many settlements are abandoned. Choose **Claim** to give Chaos credit or **Next** to leave the province unchanged. If you can't tell who razed most of the settlements after you chose the path, skip the province.
+- **Exclude until restored** keeps a province out of automatic and manual recovery, even after you reload. To check excluded provinces again, choose **Restore all excluded provinces**, then **Review provinces**.
+- **Skip for now** closes the panel and pauses prompts until you choose **The End Times → Review provinces**. The game saves this preference. Tracking and automatic recovery continue. Closing the review returns the camera to where you started.
 
 | Settlement status | Meaning |
 |---|---|
@@ -48,14 +52,10 @@ Opening the overview does not grant credit. Choose **Review provinces** to scan 
 | Ruin | Abandoned with neither marker |
 | Settled | Currently occupied |
 
-If you cannot identify a province, skip it. The map and settlement names help you recognize the area, but cannot prove who razed it.
-
-Winning the Vermintide battle may allow a later ownership change to trigger a reassessment. The scripts do not guarantee that victory will restore every province. Reaching eight provinces completes one of the long victory objectives.
-
 ## In-game test checklist
 
 - Record the game build, active mods, starting counter and faction leader bonuses. Check Obsidian Peaks and a province devastated by the Skaven themselves.
-- Test map clicks, settlement rows, pausing, saving and reopening through The End Times. Test both Claim and Next. Confirm that a recovered province switches to Chaos and the counter increases by one. Check for +2 percentage points of ward save for the faction leader's army, −2% upkeep and +2% income from razing, looting and sacking.
+- Click a settlement row and the map. Pause the review, save and reopen it through The End Times. Try both Claim and Next. Confirm that a recovered province switches to Chaos and the counter increases by one. Check for +2 percentage points of ward save for the faction leader's army, −2% upkeep and +2% income from razing, looting and sacking.
 - Save to a new slot, reload twice and end the turn. Test direct and vassal razes, the 8/8 threshold and the final battle. Compare with a campaign without the crisis.
 - If anything goes wrong, exit without saving. Disable the mod and restore your backup to undo the test. Removing the mod does not reverse saved conversions. Compatibility with other mods that change crises, devastation, objectives or the UI remains unverified.
 
@@ -70,6 +70,8 @@ python tests/run.py /path/to/WH3-Dump
 pwsh -File tests/emblem.ps1
 ```
 
-The build produces two uncompressed PFH5 Mod packs in `dist`. Tests run the packed Lua code under Lua 5.1 with the original devastation manager, Archaon narrative and Vermintide eligibility function. They simulate the engine, UI, event delivery and campaign data. A four-region test compares the third raze with and without the crisis. Coverage includes thresholds, allies and vassals, missing or foreign records, manual choices, bonuses, repeated recovery, objective completion and audit mode. Pack loading, save persistence and dialog rendering still require in-game testing.
+The build writes two uncompressed PFH5 Mod packs to `dist`. The tests run their Lua code under Lua 5.1 with the original devastation manager, Archaon narrative and Vermintide eligibility function. They simulate the engine, UI, event delivery and campaign data.
+
+One test compares what happens on the third raze in a four-region area with and without the crisis. Others check thresholds, allies and vassals, missing or foreign records, manual choices, bonuses, repeated recovery, objective completion and audit mode. You still need the game to check whether the packs load, the changes survive a reload and the dialogs display correctly.
 
 The menu uses the game’s faction emblem and objective check mark. The [Workshop checklist](workshop/TESTING.md) explains how to copy an unchanged preview from your own game files. No game textures are distributed with these packs. See the [draft QA report](workshop/CA-REPORT.md) for reproduction steps.

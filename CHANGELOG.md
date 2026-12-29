@@ -1,24 +1,28 @@
 # Changelog
 
+## 0.1.0-beta.6
+
+- Clarified when to claim a province and how to interpret the bonuses in The End Times. Updated the English documentation, Workshop description and draft bug report. Gameplay is unchanged.
+
 ## 0.1.0-beta.5
 
-- Renamed the menu to The End Times. The panel now references the game's Chaos emblem and objective check mark.
-- Added credited provinces and a paginated raze history with turn, settlement and faction.
-- Added saved exclusions and a restore command. Areas without supporting evidence only appear on explicit review.
-- Replaced the previous preview with an optional local export from the game files.
-- Added an in-game checklist and a draft report for Creative Assembly. In-game verification pending.
+- Renamed the menu to The End Times. The panel now uses the game's Chaos emblem and objective check mark.
+- Added a list of credited provinces. You can now page through your raze history to see the turn, settlement and faction for each entry.
+- You can now exclude provinces, save those choices and restore them later. Areas with no evidence of Archaon's involvement only appear when you start a review yourself.
+- The optional export tool now copies the preview from your own game files.
+- Added an in-game checklist and a draft report for Creative Assembly. In-game testing is still pending.
 
 ## 0.1.0-beta.4
 
-- Track each new razing faction and its relationship to Archaon at the time. Clear the record on reoccupation.
-- Replace the modal dialog with a side panel. Settlement rows focus the map without granting credit.
-- Add Skip for now and a Devastation menu with a province total, active effects and Review provinces.
-- Test pause and resume, a group of three marked and seven unmarked provinces, and totals beyond eight. In-game verification pending.
+- The mod now records who razed each settlement and whether they were a vassal at the time. It clears that record when someone resettles the ruin.
+- Replaced the modal dialog with a side panel. Clicking a settlement moves the camera there without granting credit.
+- Added Skip for now and a Devastation menu where you can check your total, see active effects and select Review provinces.
+- Tested pausing and resuming a review, sorting three marked and seven unmarked provinces, and counting past eight. In-game testing is still pending.
 
 ## 0.1.0-beta.3
 
-- Added map focus, review progress, settlement names and status for each province.
-- Separated provinces with partial evidence from those without Archaon's occupation block. Either group can be skipped in one click.
+- The camera now moves to the province under review. The panel shows each settlement's name and status and your progress through the group.
+- Separated provinces with partial evidence from those without Archaon's occupation block. You can skip either group in one click.
 - Kept automatic recovery and scoring unchanged.
 
 ## 0.1.0-beta.2

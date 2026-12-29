@@ -2,16 +2,28 @@
 
 Single-player Immortal Empires • Lord of the End Times path • Based on WH3 9.0.6
 
-**Experimental beta. Back up your campaign before enabling. In-game verification is pending.**
+If you raze three settlements out of four as Archaon and the province shows Vermintide devastation, check your long victory counter. The game can give the Skaven credit even if they never set foot there.
 
-During the Vermintide, a ruined province can be assigned to the Skaven before Archaon receives credit. This mod checks existing saves and new razes by Archaon or his direct vassals. It uses the game's own devastation events to update the campaign objective and bonuses.
+This mod checks your existing save and any new settlements you or your direct vassals raze. When it recovers a province, the game updates your objective and bonuses through its own devastation events.
 
-The main pack tracks who razes each settlement. Direct vassals qualify at the time of the raze. Older ruins need both Archaon's occupation block and the devastated settlement type for automatic credit. A strict majority of qualifying ruins triggers recovery.
+**Back up your campaign first.** This is an experimental beta based on the 9.0.6 scripts. It still needs testing in game. Disabling the mod won't undo changes you've saved. To go back, restore your backup.
 
-Use The End Times below the top-left menu to see your total and active Lord of the End Times bonuses. Select Review provinces to open the side panel. Click a settlement row to focus the camera or inspect the map directly. Choose Claim only for provinces you earned. Next leaves the province unchanged. Skip for now pauses manual prompts until you select Review provinces again. Automatic recovery continues.
+## Which provinces count?
 
-Credited provinces lists the areas counted toward your campaign. Raze history records new razes by Archaon and his direct vassals, including the turn and settlement. Use Exclude until restored for a province you know you did not earn. Restore all excluded provinces makes them eligible again. Areas with no evidence appear only in manual review.
+Archaon or his direct vassals must have razed more than half the regions. The mod records who razed each settlement and whether they were your vassal at the time. For older ruins, it looks for both Archaon's occupation block and the devastated settlement type.
 
-Forced Vermintide effects, Thanquol's devastation, incomplete records and previously credited provinces are excluded. Reload after temporary effects expire to check again. Removing the mod will not undo saved changes. Restore your original backup to roll back.
+If enough regions qualify, the mod recovers the province automatically. If you're unsure about a province, choose Next. One blocked settlement among several ruins doesn't tell you who razed the others.
 
-No console required. Do not combine with the separate GitHub audit pack. Other mods changing devastation, endgame episodes or campaign objectives may conflict.
+## The End Times
+
+Open The End Times below the top-left campaign menu to see your total and active Lord of the End Times bonuses. Credited provinces shows which provinces count. Raze history lists the turn, settlement and faction for new razes by Archaon and his direct vassals.
+
+Choose Review provinces to check older ruins. Click a settlement to move the camera there, or explore the map with the panel open. Provinces with no evidence of Archaon's involvement appear only when you start a review yourself.
+
+- Claim gives Chaos credit for the province. Only use it if you earned it.
+- Exclude until restored keeps a province out of future checks. Restore all excluded provinces clears the list.
+- Skip for now pauses the prompts until you select Review provinces again. Automatic recovery continues.
+
+The mod skips provinces you've already earned, incomplete records, Thanquol's devastation and forced Vermintide effects. Reload after temporary effects expire to check again.
+
+You don't need a console. If you have the separate audit pack from GitHub, disable it before using this one. Other mods that change devastation, endgame episodes or campaign objectives may conflict.

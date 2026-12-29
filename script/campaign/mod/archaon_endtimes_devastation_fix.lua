@@ -36,6 +36,8 @@ cm:add_first_tick_callback(function()
     end
 
     local records = cm:get_saved_value("aedf_razes") or {}
+    local excluded = cm:get_saved_value("aedf_excluded") or {}
+    local history = cm:get_saved_value("aedf_history") or {}
     local function inspect(region)
         if not active() or not is_region(region) then return end
         local key = region:name()
@@ -43,6 +45,7 @@ cm:add_first_tick_callback(function()
         local province = region:province()
         if not is_province(province) then return end
         local pk = province:key()
+        if excluded[pk] then return end
         local credited = a.persistent.devastated_province_key_list
         if not credited or table.contains(credited, pk) then return end
         local area = region:regions_in_same_event_area()
@@ -134,10 +137,10 @@ cm:add_first_tick_callback(function()
     end
 
     -- A plain frame leaves the map interactive outside its bounds.
-    local function ask(text, answer, rows, overview)
+    local function ask(text, answer, rows, overview, actions)
         close()
         rows = rows or {}
-        local height = (overview and 210 or 164) + #rows * 37
+        local height = (overview and 231 or (not answer and 244 or 164)) + #rows * 37 + (actions and #actions * 37 or 0)
         local w,h = core:get_screen_resolution()
         panel = core:get_or_create_component(id, "ui/templates/panel_frame.twui.xml")
         panel:Resize(438, height, false)
@@ -146,7 +149,21 @@ cm:add_first_tick_callback(function()
         panel:SetTextHAlign("centre")
         panel:SetTextVAlign("top")
         panel:SetStateText("\n" .. text, id)
-        local locations = {}
+        local locations, commands = {}, {}
+        if overview then
+            local divider = core:get_or_create_component("aedf_divider", "ui/templates/panel_subtitle.twui.xml", panel)
+            divider:SetCanResizeHeight(true)
+            divider:Resize(326, 14)
+            divider:SetImagePath("ui/skins/default/separator_skull.png", 0, false)
+            divider:SetDockingPoint(1)
+            divider:SetDockOffset(56, 149)
+            divider:SetInteractive(false)
+        end
+        for i,action in ipairs(actions or {}) do
+            local key = "aedf_action_" .. i
+            commands[key] = action[2]
+            button(panel, key, action[1], 18, height - 52 - (#actions-i+1)*37, 402)
+        end
         for i,row in ipairs(rows) do
             local key = "aedf_region_" .. i
             locations[key] = row.key
@@ -166,10 +183,12 @@ cm:add_first_tick_callback(function()
         panel:PropagatePriority(99)
         panel:SetVisible(true)
         core:add_listener(id, "ComponentLClickUp", function(ctx)
-            return locations[ctx.string] ~= nil or ctx.string == "aedf_yes" or ctx.string == "aedf_no" or ctx.string == "aedf_later"
+            return commands[ctx.string] ~= nil or locations[ctx.string] ~= nil or ctx.string == "aedf_yes" or ctx.string == "aedf_no" or ctx.string == "aedf_later"
         end, function(ctx)
             local target = locations[ctx.string]
-            if target then
+            if commands[ctx.string] and cm:is_local_players_turn() then
+                commands[ctx.string]()
+            elseif target then
                 cm:scroll_camera_to_region(a.config.archaon_faction_key, target, 0.4)
             elseif ctx.string == "aedf_later" then
                 pause()
@@ -190,7 +209,11 @@ cm:add_first_tick_callback(function()
         ask(text, function(yes)
             if yes then recover(item, true) end
             if next_item then next_item() else finish() end
-        end, item.details)
+        end, item.details, false, {{"Exclude until restored", function()
+            excluded[item.province] = true
+            cm:set_saved_value("aedf_excluded", excluded)
+            if next_item then next_item() else finish() end
+        end}})
     end
 
     local function scan(manual)
@@ -227,7 +250,7 @@ cm:add_first_tick_callback(function()
             confirm(item, function() review(group, i + 1, done) end, i .. "/" .. #group .. "  ")
         end
         local function review_unmarked()
-            if #unmarked == 0 then return finish() end
+            if not manual or #unmarked == 0 then return finish() end
             ask("No Archaon evidence (" .. #unmarked .. ")\nThese ruins may be Skaven. No credit granted.\nReview on the map anyway?\nSkip for now pauses review until you reopen it.", function(yes)
                 if yes then review(unmarked, 1, finish) else finish() end
             end)
@@ -238,7 +261,21 @@ cm:add_first_tick_callback(function()
         end)
     end
 
-    local function show_overview()
+    local show_overview
+    local function page(title, lines, first)
+        local text = title .. " (" .. #lines .. ")\n"
+        if #lines == 0 then text = text .. "\nNo entries yet." end
+        for i=first,math.min(first+5,#lines) do text = text .. "\n" .. lines[i] end
+        local actions = {{"Back to The End Times", show_overview}}
+        if first > 1 then
+            table.insert(actions, 1, {"Previous page", function() page(title, lines, first-6) end})
+        end
+        if first+6 <= #lines then
+            table.insert(actions, 1, {"Next page", function() page(title, lines, first+6) end})
+        end
+        ask(text, nil, nil, false, actions)
+    end
+    show_overview = function()
         local total = a.persistent.devastated_provinces_total
         local goal = a.config.mission_data.long_victory_mission.devastation_objective.total_provinces_to_devastate
         local bundles = cm:get_faction(a.config.archaon_faction_key):effect_bundles()
@@ -259,7 +296,9 @@ cm:add_first_tick_callback(function()
             if value == nil then return total == 0 and "0%" or "Unavailable" end
             return string.format("%+g%%", value)
         end
-        local text = "Lord of the End Times\nDevastated provinces  " .. total .. "   |   Goal  " .. goal
+        local tick = total >= goal and " [[img:ui/skins/default/bullet_point_tick.png]][[/img]]" or ""
+        local text = "[[img:ui/flags/wh_main_chs_chaos/mon_24.png]][[/img]] The End Times [[img:icon_corruption_chs]][[/img]]"
+            .. "\nDevastated provinces  " .. total .. "   |   Goal  " .. goal .. tick
             .. "\n\nLeader's army ward save   " .. percent(data.devastation_bonus_effect_key_ward)
             .. "\nArmy upkeep   " .. percent(data.devastation_bonus_effect_key_upkeep)
             .. "\nRazing, looting and sacking income   " .. percent(data.devastation_bonus_effect_key_income)
@@ -267,14 +306,36 @@ cm:add_first_tick_callback(function()
             if not yes then return finish() end
             cm:set_saved_value("aedf_paused", false)
             scan(true)
-        end, nil, true)
+        end, nil, true, {
+            {"Credited provinces", function()
+                local names = {}
+                for _,pk in ipairs(a.persistent.devastated_province_key_list) do
+                    names[#names+1] = display_name("provinces_onscreen_", pk)
+                end
+                page("Credited provinces", names, 1)
+            end},
+            {"Raze history", function()
+                local lines = {}
+                for i=#history,1,-1 do
+                    local entry = history[i]
+                    local author = entry.role == "Archaon" and entry.role or display_name("factions_screen_name_", entry.faction)
+                    lines[#lines+1] = "T" .. entry.turn .. "  " .. display_name("regions_onscreen_", entry.key) .. " - " .. author
+                end
+                page("Raze history", lines, 1)
+            end},
+            {"Restore all excluded provinces", function()
+                excluded = {}
+                cm:set_saved_value("aedf_excluded", excluded)
+                show_overview()
+            end}
+        })
     end
 
     local function install_menu()
         if audit_only or not active() then return end
         local root = core:get_ui_root()
         local bar = find_uicomponent(root, "menu_bar")
-        button(bar or root, "aedf_menu", "Devastation", 16, 48, 150)
+        button(bar or root, "aedf_menu", "The End Times", 16, 48, 150)
         core:remove_listener("aedf_menu")
         core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
             return ctx.string == "aedf_menu" and cm:is_local_players_turn() and active()
@@ -322,6 +383,8 @@ cm:add_first_tick_callback(function()
         cm:set_saved_value("aedf_razes", records)
         log(key .. " razed by " .. faction:name() .. " (" .. role .. ")")
         if role == "Other" then return end
+        history[#history+1] = {turn=cm:model():turn_number(), key=key, role=role, faction=faction:name()}
+        cm:set_saved_value("aedf_history", history)
         cm:callback(function()
             local item = inspect(cm:get_region(key))
             if not item then return end

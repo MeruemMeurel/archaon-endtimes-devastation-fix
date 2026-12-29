@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- Renamed the menu to The End Times. The panel now references the game's Chaos emblem and objective check mark.
+- Added credited provinces and a paginated raze history with turn, settlement and faction.
+- Added saved exclusions and a restore command. Areas without supporting evidence only appear on explicit review.
+- Replaced the previous preview with an optional local export from the game files.
+- Added an in-game checklist and a draft report for Creative Assembly. In-game verification pending.
+
 ## 0.1.0-beta.4
 
 - Track each new razing faction and its relationship to Archaon at the time. Clear the record on reoccupation.

@@ -28,7 +28,7 @@ cm = stub{
     increase_scripted_mission_count=function() increments=increments+1 end,
     complete_scripted_mission_objective=function() completions=completions+1 end,
     is_multiplayer=no, is_faction_human=yes, is_new_game=yes, is_local_players_turn=yes,
-    model=identity, world=identity, region_manager=identity, region_list=function() return list(regions) end,
+    turn_number=function() return 27 end, model=identity, world=identity, region_manager=identity, region_list=function() return list(regions) end,
     get_region=function(_,k) return regions[tonumber(k)] end,
     callback=function(_,fn) fn() end, get_campaign_ui_manager=identity, override=identity,
     get_faction=function() return {has_effect_bundle=no, effect_bundles=function() return list(bundles) end} end,
@@ -74,6 +74,11 @@ dofile(campaign .. "wh3_dlc29_archaon_narrative.lua")
 local a,dm = archaon_narrative,devastation_manager
 local v = {invasion_culture_key="skaven", devastated_province_bundle="episode", devastated_region_bundle="forced"}
 episode_vermintide = v
+assert(loadstring(invasion_rule))()
+v.is_main_invasion_active=yes
+v.invasion_faction_key="invasion"
+v.devastation_climate_key="vermintide_devastation"
+cm.shared_states_manager=identity
 local p = a.persistent
 p.long_victory_condition_chosen_option_key="option_2"
 a:add_victory_objective_listeners("option_2")
@@ -90,6 +95,7 @@ local function setup(ruins, marked)
         r.regions_in_same_event_area=function() return list(regions) end
         r.event_area_name=function() return "area" end
         r.is_abandoned=function() return r.abandoned end
+        r.owning_faction=function() return {name=function() return "neutral" end} end
         r.has_effect_bundle=function(_,k)
             if k=="forced" then return r.forced end
             return r.marked
@@ -132,6 +138,28 @@ raze(faction("ally"))
 assert(p.devastated_provinces_total==0)
 raze(faction("vassal",lord))
 assert(p.devastated_provinces_total==1)
+-- Start with a clean area and let the vanilla scripts decide the initial claim.
+for _,crisis in ipairs({true,false}) do
+    setup(0,0)
+    dm.persistent={}
+    v.is_main_invasion_active=crisis and yes or no
+    tick()
+    for i=1,3 do
+        regions[i].abandoned=true
+        local owner=dm:update_province_devastation_for_region(tostring(i))
+        if i<3 then
+            assert(not owner)
+        else
+            assert(owner==(crisis and "skaven" or a.config.devastation_culture_key))
+        end
+        raze(i==3 and faction("vassal",lord) or lord,i)
+        assert(p.devastated_provinces_total==(i==3 and 1 or 0))
+    end
+    assert(dm.persistent["4"].devastation_culture==a.config.devastation_culture_key)
+    tick()
+    assert(p.devastated_provinces_total==1)
+end
+v.is_main_invasion_active=yes
 setup(4,3)
 regions[1].forced=true
 tick()
@@ -163,7 +191,7 @@ assert(focus=="2" and p.devastated_provinces_total==0)
 click("aedf_later")
 assert(saved.aedf_paused and not listeners.aedf_recovery)
 tick()
-assert(not listeners.aedf_recovery and labels.aedf_menu=="Devastation")
+assert(not listeners.aedf_recovery and labels.aedf_menu=="The End Times")
 click("aedf_menu")
 assert(saved.aedf_paused and prompt:find("Devastated provinces  0",1,true))
 click("aedf_no")
@@ -177,6 +205,9 @@ assert(restored=="1,2,3,4,5" and p.devastated_provinces_total==0)
 setup(4,0)
 focus=nil
 tick()
+assert(not listeners.aedf_recovery)
+click("aedf_menu")
+click("aedf_yes")
 assert(prompt:find("No Archaon evidence",1,true))
 click("aedf_no")
 assert(not focus and p.devastated_provinces_total==0)
@@ -196,6 +227,8 @@ for i=1,10 do
 end
 regions=ten
 tick()
+click("aedf_menu")
+click("aedf_yes")
 assert(prompt:find("No Archaon evidence (10)",1,true))
 click("aedf_yes")
 for i=1,10 do
@@ -216,12 +249,24 @@ for i=1,3 do
     click("aedf_yes")
 end
 assert(prompt:find("No Archaon evidence (7)",1,true))
-click("aedf_no")
 assert(p.devastated_provinces_total==3)
 click("aedf_menu")
 click("aedf_yes")
 assert(prompt:find("No Archaon evidence (7)",1,true) and p.devastated_provinces_total==3)
 click("aedf_later")
+setup(3,1)
+tick()
+click("aedf_yes")
+click("aedf_action_1")
+assert(saved.aedf_excluded.peaks and p.devastated_provinces_total==0)
+tick()
+assert(not listeners.aedf_recovery)
+click("aedf_menu")
+click("aedf_action_3")
+assert(not saved.aedf_excluded.peaks)
+click("aedf_yes")
+assert(prompt:find("Partial Archaon evidence (1)",1,true))
+click("aedf_no")
 setup(0,0)
 tick()
 regions[1].abandoned=true
@@ -235,6 +280,26 @@ raze(lord,3)
 assert(p.devastated_provinces_total==1)
 tick()
 assert(p.devastated_provinces_total==1)
+click("aedf_menu")
+click("aedf_action_1")
+assert(prompt:find("Credited provinces (1)",1,true) and prompt:find("Obsidian Peaks",1,true))
+click("aedf_action_1")
+click("aedf_action_2")
+assert(prompt:find("Raze history (3)",1,true) and prompt:find("T27  Clar Karond - Archaon",1,true))
+assert(prompt:find("2 - vassal",1,true))
+click("aedf_no")
+assert(#saved.aedf_history==3)
+setup(0,0)
+tick()
+for i=1,7 do raze(lord,1) end
+click("aedf_menu")
+click("aedf_action_2")
+assert(labels.aedf_action_1=="Next page")
+click("aedf_action_1")
+assert(labels.aedf_action_1=="Previous page")
+click("aedf_action_1")
+assert(labels.aedf_action_1=="Next page")
+click("aedf_no")
 setup(2,0)
 tick()
 raze(lord,1)
@@ -265,10 +330,14 @@ assert(p.devastated_provinces_total==0 and not listeners.aedf_recovery)
 dm.get_region_devastation_culture=get_culture
 setup(4,0)
 tick()
+click("aedf_menu")
+click("aedf_yes")
 click("aedf_yes")
 click("aedf_no")
 assert(p.devastated_provinces_total==0)
 tick()
+click("aedf_menu")
+click("aedf_yes")
 click("aedf_yes")
 click("aedf_yes")
 assert(p.devastated_provinces_total==1)

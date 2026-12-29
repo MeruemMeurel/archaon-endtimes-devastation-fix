@@ -216,12 +216,27 @@ cm:add_first_tick_callback(function()
         end}})
     end
 
+    -- The campaign applies the ruins lock to every region, including inhabited towns.
+    local function clear_occupied_lock(r)
+        if not is_region(r) or r:is_abandoned() then return end
+        local state = dm.persistent[r:name()]
+        if state and state.devastation_culture == chaos
+            and state.devastation_region_bundle == data.devastation_effect_bundle
+            and r:has_effect_bundle(data.block_occupation_effect_bundle) then
+            log(r:name() .. " occupied with Archaon lock, audit=" .. tostring(audit_only))
+            if not audit_only then
+                cm:remove_effect_bundle_from_region(data.block_occupation_effect_bundle, r:name())
+            end
+        end
+    end
+
     local function scan(manual)
         if not active() then return end
         local seen, pending, automatic, unmarked = {}, {}, {}, {}
         local regions = cm:model():world():region_manager():region_list()
         for i = 0, regions:num_items() - 1 do
             local r = regions:item_at(i)
+            clear_occupied_lock(r)
             if dm:get_region_devastation_culture(r:name()) == v.invasion_culture_key then
                 local area = r:event_area_name()
                 if area and not seen[area] then
@@ -345,10 +360,11 @@ cm:add_first_tick_callback(function()
         end, true)
     end
 
-    cm:callback(function()
+    local function initial_scan()
         if not panel then scan(false) end
-    end, 2)
+    end
     if audit_only then
+        cm:callback(initial_scan, 2)
         core:add_listener("aedf_audit_raze", "CharacterRazedSettlement", active, function(ctx)
             local key = ctx:garrison_residence():region():name()
             log(key .. " razed by " .. ctx:character():faction():name())
@@ -357,6 +373,13 @@ cm:add_first_tick_callback(function()
         return
     end
     cm:callback(install_menu, 1)
+    core:add_listener("aedf_occupied", "ScriptedEventRegionDevastated", function(ctx)
+        return ctx:devastation_culture_key() == chaos and active() and not ctx:region():is_abandoned()
+    end, function(ctx)
+        local key = ctx:region():name()
+        cm:callback(function() clear_occupied_lock(cm:get_region(key)) end, 0.5)
+    end, true)
+    cm:callback(initial_scan, 2)
     core:add_listener("aedf_path", "DilemmaChoiceMadeEvent", function(ctx)
         return ctx:dilemma() == a.config.short_victory_dilemma_key
     end, function() cm:callback(install_menu, 0.5) end, true)

@@ -51,6 +51,13 @@ core = stub{
     remove_listener=function(_,id) listeners[id]=nil end,
     add_listener=function(_,id,_,condition,action) listeners[id]={condition,action} end,
     trigger_custom_event=function(_,event,t)
+        if event == "ScriptedEventRegionDevastated" then
+            local ctx = {region=function() return t.region_obj end, devastation_culture_key=function() return t.devastation_culture_key end}
+            local l = listeners.Archaon_ScriptedEventRegionDevastated
+            if l[1](ctx) then l[2](ctx) end
+            local cleanup = listeners.aedf_occupied
+            if cleanup and cleanup[1](ctx) then cleanup[2](ctx) end
+        end
         if event == "DevastationAddedToArea" then
             local l = listeners.Archaon_DevastationAddedToArea
             local ctx = {region_key=function() return t.region_key end, devastation_culture_key=function() return t.devastation_culture_key end}
@@ -72,6 +79,13 @@ end}
 dofile(campaign .. "wh3_campaign_devastation_manager.lua")
 dofile(campaign .. "wh3_dlc29_archaon_narrative.lua")
 local a,dm = archaon_narrative,devastation_manager
+local block = a.config.devastation_data.block_occupation_effect_bundle
+cm.apply_effect_bundle_to_region=function(_,bundle,key)
+    if bundle==block then cm:get_region(key).blocked=true end
+end
+cm.remove_effect_bundle_from_region=function(_,bundle,key)
+    if bundle==block then cm:get_region(key).blocked=false end
+end
 local v = {invasion_culture_key="skaven", devastated_province_bundle="episode", devastated_region_bundle="forced"}
 episode_vermintide = v
 assert(loadstring(invasion_rule))()
@@ -98,6 +112,7 @@ local function setup(ruins, marked)
         r.owning_faction=function() return {name=function() return "neutral" end} end
         r.has_effect_bundle=function(_,k)
             if k=="forced" then return r.forced end
+            if k==block and r.blocked~=nil then return r.blocked end
             return r.marked
         end
         r.settlement=identity
@@ -114,15 +129,26 @@ assert(loadstring(source))()
 setup(3,3)
 tick()
 if audit then
+    regions[4].blocked=true
+    dm.persistent["4"]={devastation_culture=a.config.devastation_culture_key,
+        devastation_region_bundle=a.config.devastation_data.devastation_effect_bundle}
+    tick()
+    assert(regions[4].blocked and not listeners.aedf_occupied)
     assert(not listeners.aedf_raze and not listeners.aedf_menu and next(saved)==nil)
     assert(dm.persistent["1"].devastation_culture=="skaven" and p.devastated_provinces_total==0 and not listeners.aedf_recovery)
     return
 end
 assert(p.devastated_provinces_total==1 and table.concat(effects,",")=="2,-2,2")
+assert(regions[1].blocked and regions[2].blocked and regions[3].blocked)
+assert(not regions[4].blocked, "Occupied fourth settlement received the ruins lock")
+regions[4].blocked=true
 tick()
+assert(not regions[4].blocked and regions[1].blocked)
 assert(p.devastated_provinces_total==1)
 setup(2,2)
+regions[4].blocked=true
 tick()
+assert(regions[4].blocked, "Must leave unrelated occupation locks alone")
 assert(p.devastated_provinces_total==0 and not listeners.aedf_recovery)
 local function faction(name,master)
     return {name=function() return name end, master=function() return master end, is_null_interface=no}
@@ -156,6 +182,7 @@ for _,crisis in ipairs({true,false}) do
         assert(p.devastated_provinces_total==(i==3 and 1 or 0))
     end
     assert(dm.persistent["4"].devastation_culture==a.config.devastation_culture_key)
+    assert(not regions[4].blocked and regions[3].blocked)
     tick()
     assert(p.devastated_provinces_total==1)
 end

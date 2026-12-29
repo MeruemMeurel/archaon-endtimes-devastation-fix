@@ -1,6 +1,6 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Download Beta 6](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.6) · [Beta 5](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.5) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Download Beta 7](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.7) · [Beta 5](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.5) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
@@ -12,6 +12,10 @@ In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raz
 2. Browse the local WH3 files in Steam. Copy **one pack at a time** into `data` and enable it in the Mod Manager. Both packs use the same Lua path, so they can't run together. You don't need a console.
 3. For a read-only check, start with `archaon_endtimes_devastation_fix_audit.pack`. Load a copy of your save and wait a few seconds. The audit pack runs silently and writes messages through `out`. If you've enabled script logging, search the campaign log for `[AEDF]`.
 4. Exit the game, remove the audit pack and enable `archaon_endtimes_devastation_fix.pack`. Reload your copy. **The main pack can change campaign state automatically.** Wait for notifications to finish before saving to a new slot.
+
+## Occupied settlements
+
+The main pack removes Archaon's ruins lock from inhabited towns in provinces devastated by Lord of the End Times. It checks when you load a save, review provinces or trigger new devastation. This check leaves ownership, buildings, climate and province credit alone.
 
 ## Province recovery
 

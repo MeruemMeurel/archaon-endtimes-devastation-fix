@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.7
+
+- Fixed a case where Archaon's ruins lock also applied to inhabited settlements. The main pack checks existing saves and newly devastated areas. Ruins keep their lock. The audit pack only reports affected towns.
+
 ## 0.1.0-beta.6
 
 - Clarified when to claim a province and how to interpret the bonuses in The End Times. Updated the English documentation, Workshop description and draft bug report. Gameplay is unchanged.

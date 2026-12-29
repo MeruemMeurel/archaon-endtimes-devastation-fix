@@ -5,6 +5,92 @@ local function log(text)
     out("[AEDF] " .. text)
 end
 
+-- Columns: en it fr de es cs ko pl pt ru zh zt tr. Saved roles and record keys stay language-independent.
+local strings = {
+    factions = {"Factions", "Fazioni", "Factions", "Fraktionen", "Facciones", "Frakce", "세력", "Frakcje", "Facções", "Фракции", "派系", "派系", "Taraflar"},
+    victory = {"Victory", "Vittoria", "Victoire", "Sieg", "Victoria", "Vítězství", "승리", "Zwycięstwo", "Vitória", "Победа", "胜利", "勝利", "Zafer"},
+    war = {"War", "Guerra", "Guerre", "Krieg", "Guerra", "Válka", "전쟁", "Wojna", "Guerra", "Война", "战争", "戰爭", "Savaş"},
+    turn = {"Turn", "Turno", "Tour", "Runde", "Turno", "Tah", "턴", "Tura", "Turno", "Ход", "回合", "回合", "Tur"},
+    yes = {"Yes", "Sì", "Oui", "Ja", "Sí", "Ano", "예", "Tak", "Sim", "Да", "是", "是", "Evet"},
+    menu = {"The End Times", "Fine dei Tempi", "La Fin des Temps", "Die Endzeit", "El Fin de los Tiempos", "Konec časů", "엔드 타임", "Koniec Czasów", "Fim dos Tempos", "Конец Времён", "终焉之时", "終焉之時", "Son Zamanlar"},
+    reviewAll = {"Review provinces", "Verifica province", "Voir les provinces", "Provinzen prüfen", "Revisar provincias", "Projít provincie", "영지 검토", "Sprawdź prowincje", "Revisar províncias", "Проверить провинции", "检查行省", "檢查行省", "Eyaletleri incele"},
+    close = {"Close", "Chiudi", "Fermer", "Schließen", "Cerrar", "Zavřít", "닫기", "Zamknij", "Fechar", "Закрыть", "关闭", "關閉", "Kapat"},
+    claim = {"Claim", "Assegna", "Attribuer", "Anrechnen", "Asignar", "Připsat", "인정", "Zalicz", "Atribuir", "Зачесть", "计入", "計入", "Say"},
+    review = {"Review", "Verifica", "Examiner", "Prüfen", "Revisar", "Projít", "검토", "Sprawdź", "Revisar", "Проверить", "检查", "檢查", "İncele"},
+    next = {"Next", "Avanti", "Suivante", "Weiter", "Siguiente", "Další", "다음", "Dalej", "Próxima", "Далее", "下一项", "下一項", "Sonraki"},
+    skip = {"Skip group", "Salta gruppo", "Passer le lot", "Überspringen", "Omitir grupo", "Přeskočit", "그룹 건너뛰기", "Pomiń grupę", "Pular grupo", "Пропустить", "跳过该组", "跳過此組", "Grubu geç"},
+    later = {"Skip for now", "Rimanda", "Plus tard", "Später", "Más tarde", "Později", "나중에", "Później", "Mais tarde", "Отложить", "稍后再看", "稍後再看", "Daha sonra"},
+    exclude = {"Exclude until restored", "Ignora questa provincia", "Ignorer cette province", "Diese Provinz ignorieren", "Ignorar esta provincia", "Ignorovat provincii", "이 영지 제외", "Ignoruj tę prowincję", "Ignorar esta província", "Игнорировать провинцию", "忽略此行省", "忽略此行省", "Bu eyaleti yok say"},
+    restore = {"Restore all excluded provinces", "Ripristina tutte le province ignorate", "Rétablir toutes les provinces ignorées", "Alle ignorierten Provinzen zurücksetzen", "Restaurar las provincias ignoradas", "Obnovit ignorované provincie", "제외한 영지 모두 복원", "Przywróć ignorowane prowincje", "Restaurar as províncias ignoradas", "Вернуть все исключённые провинции", "恢复所有已忽略的行省", "恢復所有已忽略的行省", "Yok sayılan eyaletleri geri al"},
+    credited = {"Credited provinces", "Province conteggiate", "Provinces comptabilisées", "Angerechnete Provinzen", "Provincias contabilizadas", "Započítané provincie", "인정된 영지", "Zaliczone prowincje", "Províncias contabilizadas", "Зачтённые провинции", "已计入的行省", "已計入的行省", "Sayılan eyaletler"},
+    history = {"Raze history", "Storico distruzioni", "Historique des destructions", "Zerstörte Siedlungen", "Historial de arrasamientos", "Přehled ničení", "파괴 기록", "Historia zniszczeń", "Histórico de destruições", "История разрушений", "夷平记录", "夷平紀錄", "Yıkım geçmişi"},
+    back = {"Back to The End Times", "Torna al riepilogo", "Retour au résumé", "Zurück zur Übersicht", "Volver al resumen", "Zpět na přehled", "개요로 돌아가기", "Wróć do podsumowania", "Voltar ao resumo", "Назад к сводке", "返回概览", "返回總覽", "Özete dön"},
+    prevPage = {"Previous page", "Pagina precedente", "Page précédente", "Vorherige Seite", "Página anterior", "Předchozí strana", "이전 페이지", "Poprzednia strona", "Página anterior", "Предыдущая страница", "上一页", "上一頁", "Önceki sayfa"},
+    nextPage = {"Next page", "Pagina successiva", "Page suivante", "Nächste Seite", "Página siguiente", "Další strana", "다음 페이지", "Następna strona", "Próxima página", "Следующая страница", "下一页", "下一頁", "Sonraki sayfa"},
+    empty = {"No entries yet.", "Nessuna voce per ora.", "Aucune entrée pour le moment.", "Noch keine Einträge.", "Sin registros por ahora.", "Zatím žádné záznamy.", "아직 기록이 없습니다.", "Brak wpisów.", "Nenhum registro ainda.", "Записей пока нет.", "暂无记录。", "暫無紀錄。", "Henüz kayıt yok."},
+    done = {"No provinces to review right now.", "Nessuna provincia da verificare.", "Aucune province à examiner.", "Keine Provinzen zu prüfen.", "No hay provincias que revisar.", "Žádné provincie ke kontrole.", "검토할 영지가 없습니다.", "Brak prowincji do sprawdzenia.", "Nenhuma província para revisar.", "Нет провинций для проверки.", "暂无需要检查的行省。", "暫無需要檢查的行省。", "İncelenecek eyalet yok."},
+    total = {"Devastated provinces", "Province devastate", "Provinces dévastées", "Verwüstete Provinzen", "Provincias devastadas", "Zpustošené provincie", "황폐해진 영지", "Spustoszone prowincje", "Províncias devastadas", "Разорённые провинции", "已荒废的行省", "已荒廢的行省", "Harap edilen eyaletler"},
+    goal = {"Goal", "Obiettivo", "Objectif", "Ziel", "Objetivo", "Cíl", "목표", "Cel", "Meta", "Цель", "目标", "目標", "Hedef"},
+    unknown = {"Unavailable", "Dato non disponibile", "Indisponible", "Nicht verfügbar", "No disponible", "Nedostupné", "확인 불가", "Brak danych", "Indisponível", "Нет данных", "暂无数据", "暫無資料", "Veri yok"},
+    ward = {"Ward save for the leader's army", "Resistenza dell'armata del leader", "Résistance de l'armée du chef", "Rettungswurf der Armee des Anführers", "Salvación del ejército del líder", "Ochrana velitelovy armády", "지도자 군단의 피해 저항", "Odporność armii przywódcy", "Proteção do exército do líder", "Защита армии лидера", "领袖军队特保", "領袖軍隊特保", "Liderin ordusuna koruma"},
+    upkeep = {"Army upkeep", "Mantenimento eserciti", "Entretien des armées", "Armeeunterhalt", "Mantenimiento de ejércitos", "Údržba armád", "군단 유지비", "Utrzymanie armii", "Manutenção dos exércitos", "Содержание армий", "军队维持费", "軍隊維持費", "Ordu bakımı"},
+    income = {"Income from razing, looting and sacking", "Entrate da distruzioni e saccheggi", "Revenus des pillages et destructions", "Einnahmen aus Plünderung und Zerstörung", "Ingresos por arrasar, saquear y robar", "Příjmy z ničení a plenění", "파괴 및 약탈 수입", "Dochód z niszczenia i grabieży", "Renda de saques e destruição", "Доход от разрушения и грабежа", "夷平与劫掠收入", "夷平與劫掠收入", "Yıkım ve yağma geliri"},
+    settled = {"Settled", "Occupato", "Occupée", "Besiedelt", "Ocupado", "Osídleno", "점령됨", "Zasiedlona", "Ocupado", "Заселено", "已占领", "已佔領", "Yerleşik"},
+    ruin = {"Ruin", "Rovina", "Ruine", "Ruine", "Ruina", "Ruina", "폐허", "Ruiny", "Ruína", "Руины", "废墟", "廢墟", "Harabe"},
+    ruins = {"Ruins", "Rovine", "Ruines", "Ruinen", "Ruinas", "Ruiny", "폐허", "Ruiny", "Ruínas", "Руины", "废墟", "廢墟", "Harabeler"},
+    other = {"Other faction", "Altra fazione", "Autre faction", "Andere Fraktion", "Otra facción", "Jiná frakce", "다른 세력", "Inna frakcja", "Outra facção", "Другая фракция", "其他派系", "其他派系", "Diğer taraf"},
+    archaon = {"Archaon", "Archaon", "Archaon", "Archaon", "Archaón", "Archaon", "아카온", "Archaon", "Archaon", "Архаон", "艾查恩", "艾查恩", "Archaon"},
+    vassal = {"Direct vassal", "Vassallo diretto", "Vassal direct", "Direkter Vasall", "Vasallo directo", "Přímý vazal", "직속 속국", "Bezpośredni wasal", "Vassalo direto", "Прямой вассал", "直属附庸", "直屬附庸", "Doğrudan vasal"},
+    block = {"Archaon block", "Blocco di Archaon", "Blocage d'Archaon", "Archaons Sperre", "Bloqueo de Archaón", "Archaonův zákaz", "아카온 점령 금지", "Blokada Archaona", "Bloqueio de Archaon", "Запрет Архаона", "艾查恩封锁", "艾查恩封鎖", "Archaon engeli"},
+    both = {"Both markers", "Entrambi i segni", "Deux indices", "Beide Merkmale", "Ambas señales", "Oba znaky", "두 표식 모두", "Obie oznaki", "Ambos os sinais", "Оба признака", "两种标记", "兩種標記", "İki işaret"},
+    devastated = {"Devastated", "Devastato", "Dévastée", "Verwüstet", "Devastado", "Zpustošeno", "황폐화", "Spustoszona", "Devastado", "Разорено", "已荒废", "已荒廢", "Harap"},
+    evidence = {"Archaon evidence", "Segni di Archaon", "Indices d'Archaon", "Spuren Archaons", "Indicios de Archaón", "Stopy Archaona", "아카온의 흔적", "Ślady Archaona", "Sinais de Archaon", "Следы Архаона", "艾查恩的痕迹", "艾查恩的痕跡", "Archaon izleri"},
+    focus = {"Click a settlement to find it on the map.", "Clicca un insediamento per vederlo sulla mappa.", "Cliquez sur une ville pour la situer.", "Klicke auf eine Siedlung, um sie zu sehen.", "Haz clic en un asentamiento para localizarlo.", "Kliknutím zobrazíš sídlo na mapě.", "정착지를 클릭하면 지도로 이동합니다.", "Kliknij osadę, by zobaczyć ją na mapie.", "Clique num assentamento para localizá-lo.", "Нажмите на поселение, чтобы найти его.", "点击城镇以在地图上查看。", "點選城鎮以在地圖上查看。", "Haritada görmek için yerleşime tıkla."},
+    confirm = {"Only claim if you or your vassals razed over half.", "Tu e i tuoi vassalli ne avete rasi più della metà?", "Vos vassaux ou vous en avez rasé plus de la moitié ?", "Habt ihr und eure Vasallen über die Hälfte zerstört?", "¿Tú o tus vasallos arrasasteis más de la mitad?", "Zničili jste s vazaly víc než polovinu?", "당신과 속국이 절반 넘게 파괴했나요?", "Czy ty i wasale zniszczyliście ponad połowę?", "Você e seus vassalos arrasaram mais da metade?", "Вы с вассалами разрушили больше половины?", "你和附庸夷平的城镇超过一半吗？", "你和附庸夷平的城鎮超過一半嗎？", "Sen ve vasalların yarıdan fazlasını yıktınız mı?"},
+    none = {"No Archaon evidence", "Nessun segno di Archaon", "Aucun indice d'Archaon", "Keine Spuren Archaons", "Sin indicios de Archaón", "Bez stop Archaona", "아카온의 흔적 없음", "Brak śladów Archaona", "Sem sinais de Archaon", "Нет следов Архаона", "没有艾查恩的痕迹", "沒有艾查恩的痕跡", "Archaon izi yok"},
+    partial = {"Partial Archaon evidence", "Segni parziali di Archaon", "Indices partiels d'Archaon", "Einige Spuren Archaons", "Indicios parciales de Archaón", "Neúplné stopy Archaona", "아카온의 흔적 일부", "Nieliczne ślady Archaona", "Alguns sinais de Archaon", "Есть следы Архаона", "有部分艾查恩的痕迹", "有部分艾查恩的痕跡", "Bazı Archaon izleri"},
+    skaven = {"These may be Skaven ruins. None count yet.", "Forse sono stati gli Skaven. Per ora non contano.", "Les Skavens sont peut-être en cause.", "Vielleicht waren es die Skaven.", "Quizá hayan sido los skavens.", "Možná za to mohou skaveni.", "스케이븐이 파괴했을 수 있습니다.", "To może być dzieło skavenów.", "Talvez tenham sido os Skaven.", "Возможно, это дело скавенов.", "这些城镇可能是鼠人夷平的。", "這些城鎮可能是鼠人夷平的。", "Skavenlar yıkmış olabilir."},
+    map = {"Review them on the map?", "Vuoi controllarle sulla mappa?", "Les examiner sur la carte ?", "Auf der Karte prüfen?", "¿Verlas en el mapa?", "Zobrazit na mapě?", "지도에서 확인할까요?", "Sprawdzić na mapie?", "Ver no mapa?", "Проверить на карте?", "要在地图上查看吗？", "要在地圖上查看嗎？", "Haritada incelensin mi?"},
+    pause = {"Skip for now pauses prompts until you return.", "Con Rimanda sospendi gli avvisi.", "Plus tard suspend les rappels.", "Später pausiert die Hinweise.", "Más tarde pausa los avisos.", "Později pozastaví výzvy.", "나중에를 누르면 알림이 중지됩니다.", "Później wstrzymuje powiadomienia.", "Mais tarde pausa os avisos.", "Отложить приостанавливает уведомления.", "选择稍后再看可暂停提示。", "選擇稍後再看可暫停提示。", "Daha sonra seçeneği uyarıları duraklatır."},
+    pending = {"These provinces don't count toward your total yet.", "Queste province non sono ancora conteggiate.", "Ces provinces ne comptent pas encore.", "Diese Provinzen zählen noch nicht.", "Estas provincias aún no cuentan.", "Tyto provincie se zatím nepočítají.", "아직 합계에 포함되지 않은 영지입니다.", "Te prowincje jeszcze się nie liczą.", "Essas províncias ainda não contam.", "Эти провинции пока не зачтены.", "这些行省暂未计入。", "這些行省暫未計入。", "Bu eyaletler henüz sayılmadı."},
+}
+
+local function native(key, fallback)
+    local text = common.get_localised_string(key)
+    if not text or text == "" or text == key then return fallback end
+    return text
+end
+
+local function interface_text()
+    -- Use the active text packs, including fan translations, rather than the system locale.
+    local probes = {
+        {"random_localisation_strings_string_victory", strings.victory},
+        {"ui_text_replacements_localised_text_hp_campaign_title_factions", strings.factions},
+        {"random_localisation_strings_string_yes", strings.yes},
+        {"ui_text_replacements_localised_text_hp_campaign_title_war", strings.war},
+        {"campaign_localised_strings_string_turn", strings.turn},
+    }
+    local language = 1
+    for _, probe in ipairs(probes) do
+        local word = native(probe[1], ""):gsub("%[%[.-%]%]", ""):match("^%s*(.-)%s*$"):lower()
+        local match
+        for i, candidate in ipairs(probe[2]) do
+            if word == candidate:lower() then
+                if match then match = nil break end
+                match = i
+            end
+        end
+        if match and match ~= 1 then language = match break end
+    end
+    local t = {}
+    for key, row in pairs(strings) do t[key] = row[language] or row[1] end
+    t.ruins = native("random_localisation_strings_string_desolate", t.ruins)
+    t.turn = native("campaign_localised_strings_string_turn", t.turn)
+    t.close = native("ui_text_replacements_localised_text_wh3_dlc29_nag_black_pyramid_refund_exit_button_tooltip", t.close)
+    t.back = native("campaign_localised_strings_string_wh3_dlc26_wrath_of_khorne_mission_details_back_button_tooltip_text", t.back)
+    return t
+end
+
 local function display_name(prefix, key)
     local name = common.get_localised_string(prefix .. key)
     if name and name ~= "" and name ~= prefix .. key then return name end
@@ -29,6 +115,7 @@ end
 cm:add_first_tick_callback(function()
     local a, v, dm = archaon_narrative, episode_vermintide, devastation_manager
     if not a or not v or not dm or cm:is_multiplayer() or not cm:is_faction_human(a.config.archaon_faction_key) then return end
+    local t = interface_text()
     local data = a.config.devastation_data
     local chaos = a.config.devastation_culture_key
     local function active()
@@ -67,27 +154,27 @@ cm:add_first_tick_callback(function()
             local abandoned = r:is_abandoned()
             local blocked = r:has_effect_bundle(data.block_occupation_effect_bundle)
             local kind = r:settlement():settlement_type_key()
-            local status = "Settled"
+            local status = t.settled
             if abandoned then
                 ruins = ruins + 1
-                status = "Ruin"
+                status = t.ruin
                 local record = records[r:name()]
                 if record and record.role == "Other" then
-                    status = "Other faction"
+                    status = t.other
                     other = other + 1
                 elseif record then
-                    status = record.role
+                    status = record.role == "Archaon" and t.archaon or t.vassal
                     evidence = evidence + 1
                     marked = marked + 1
                 elseif blocked then
                     evidence = evidence + 1
-                    status = "Archaon block"
+                    status = t.block
                     if kind == data.settlement_type then
                         marked = marked + 1
-                        status = "Both markers"
+                        status = t.both
                     end
                 elseif kind == data.settlement_type then
-                    status = "Devastated"
+                    status = t.devastated
                 end
                 if not focus or blocked or (record and record.role ~= "Other") then focus = r:name() end
             end
@@ -140,12 +227,12 @@ cm:add_first_tick_callback(function()
     local function ask(text, answer, rows, overview, actions)
         close()
         rows = rows or {}
-        local height = (overview and 231 or (not answer and 244 or 164)) + #rows * 37 + (actions and #actions * 37 or 0)
+        local height = (overview and 265 or (not answer and 262 or 206)) + #rows * 37 + (actions and #actions * 37 or 0)
         local w,h = core:get_screen_resolution()
         panel = core:get_or_create_component(id, "ui/templates/panel_frame.twui.xml")
-        panel:Resize(438, height, false)
+        panel:Resize(500, height, false)
         panel:SetDockingPoint(1)
-        panel:SetDockOffset(math.max(0, w - 455), math.max(0, math.floor((h - height) / 2)))
+        panel:SetDockOffset(math.max(0, w - 517), math.max(0, math.floor((h - height) / 2)))
         panel:SetTextHAlign("centre")
         panel:SetTextVAlign("top")
         panel:SetStateText("\n" .. text, id)
@@ -156,29 +243,29 @@ cm:add_first_tick_callback(function()
             divider:Resize(326, 14)
             divider:SetImagePath("ui/skins/default/separator_skull.png", 0, false)
             divider:SetDockingPoint(1)
-            divider:SetDockOffset(56, 149)
+            divider:SetDockOffset(87, 181)
             divider:SetInteractive(false)
         end
         for i,action in ipairs(actions or {}) do
             local key = "aedf_action_" .. i
             commands[key] = action[2]
-            button(panel, key, action[1], 18, height - 52 - (#actions-i+1)*37, 402)
+            button(panel, key, action[1], 18, height - 52 - (#actions-i+1)*37, 464)
         end
         for i,row in ipairs(rows) do
             local key = "aedf_region_" .. i
             locations[key] = row.key
-            button(panel, key, row.text, 18, 98 + (i-1)*37, 402)
+            button(panel, key, row.text, 18, 140 + (i-1)*37, 464)
         end
         local y = height - 52
         if overview then
-            button(panel, "aedf_yes", "Review provinces", 26, y, 198)
-            button(panel, "aedf_no", "Close", 234, y, 178)
+            button(panel, "aedf_yes", t.reviewAll, 24, y, 244)
+            button(panel, "aedf_no", t.close, 275, y, 201)
         elseif answer then
-            button(panel, "aedf_yes", #rows > 0 and "Claim" or "Review", 18, y, 118)
-            button(panel, "aedf_no", #rows > 0 and "Next" or "Skip group", 139, y, 132)
-            button(panel, "aedf_later", "Skip for now", 274, y, 146)
+            button(panel, "aedf_yes", #rows > 0 and t.claim or t.review, 18, y, 144)
+            button(panel, "aedf_no", #rows > 0 and t.next or t.skip, 166, y, 152)
+            button(panel, "aedf_later", t.later, 322, y, 160)
         else
-            button(panel, "aedf_no", "Close", 139, y, 160)
+            button(panel, "aedf_no", t.close, 170, y, 160)
         end
         panel:PropagatePriority(99)
         panel:SetVisible(true)
@@ -204,12 +291,12 @@ cm:add_first_tick_callback(function()
 
     local function confirm(item, next_item, progress)
         local name = display_name("provinces_onscreen_", item.province)
-        local text = (progress or "") .. name .. "\nRuins " .. item.count .. "  |  Archaon evidence " .. item.evidence
-            .. "\nClick a settlement to find it on the map.\nOnly claim if you or your vassals razed over half."
+        local text = (progress or "") .. name .. "\n" .. t.ruins .. " " .. item.count .. "  |  " .. t.evidence .. " " .. item.evidence
+            .. "\n" .. t.focus .. "\n" .. t.confirm
         ask(text, function(yes)
             if yes then recover(item, true) end
             if next_item then next_item() else finish() end
-        end, item.details, false, {{"Exclude until restored", function()
+        end, item.details, false, {{t.exclude, function()
             excluded[item.province] = true
             cm:set_saved_value("aedf_excluded", excluded)
             if next_item then next_item() else finish() end
@@ -254,7 +341,7 @@ cm:add_first_tick_callback(function()
         for _, item in ipairs(automatic) do recover(item, false) end
         if cm:get_saved_value("aedf_paused") or not cm:is_local_players_turn() then return end
         if #pending + #unmarked == 0 then
-            if manual then ask("No provinces to review right now.") end
+            if manual then ask(t.done) end
             return
         end
         local function review(group, i, done)
@@ -266,12 +353,12 @@ cm:add_first_tick_callback(function()
         end
         local function review_unmarked()
             if not manual or #unmarked == 0 then return finish() end
-            ask("No Archaon evidence (" .. #unmarked .. ")\nThese may be Skaven ruins. None count yet.\nReview them on the map?\nSkip for now pauses prompts until you return.", function(yes)
+            ask(t.none .. " (" .. #unmarked .. ")\n" .. t.skaven .. "\n" .. t.map .. "\n" .. t.pause, function(yes)
                 if yes then review(unmarked, 1, finish) else finish() end
             end)
         end
         if #pending == 0 then return review_unmarked() end
-        ask("Partial Archaon evidence (" .. #pending .. ")\nThese provinces don't count toward your total yet.\nDid you or your vassals raze over half?\nCheck each province on the map.", function(yes)
+        ask(t.partial .. " (" .. #pending .. ")\n" .. t.pending .. "\n" .. t.confirm .. "\n" .. t.map, function(yes)
             if yes then review(pending, 1, review_unmarked) else review_unmarked() end
         end)
     end
@@ -279,14 +366,14 @@ cm:add_first_tick_callback(function()
     local show_overview
     local function page(title, lines, first)
         local text = title .. " (" .. #lines .. ")\n"
-        if #lines == 0 then text = text .. "\nNo entries yet." end
+        if #lines == 0 then text = text .. "\n" .. t.empty end
         for i=first,math.min(first+5,#lines) do text = text .. "\n" .. lines[i] end
-        local actions = {{"Back to The End Times", show_overview}}
+        local actions = {{t.back, show_overview}}
         if first > 1 then
-            table.insert(actions, 1, {"Previous page", function() page(title, lines, first-6) end})
+            table.insert(actions, 1, {t.prevPage, function() page(title, lines, first-6) end})
         end
         if first+6 <= #lines then
-            table.insert(actions, 1, {"Next page", function() page(title, lines, first+6) end})
+            table.insert(actions, 1, {t.nextPage, function() page(title, lines, first+6) end})
         end
         ask(text, nil, nil, false, actions)
     end
@@ -306,39 +393,43 @@ cm:add_first_tick_callback(function()
                 break
             end
         end
-        local function percent(key)
+        local function bonus(key, fallback)
             local value = values[key]
-            if value == nil then return total == 0 and "0%" or "Unavailable" end
-            return string.format("%+g%%", value)
+            local amount = value and string.format("%+g%%", value) or (total == 0 and "0%" or t.unknown)
+            local description = native("effects_description_" .. key, "")
+            if description:find("%+n%", 1, true) then
+                return (description:gsub("%%%+n%%", function() return amount end))
+            end
+            return fallback .. "   " .. amount
         end
         local tick = total >= goal and " [[img:ui/skins/default/bullet_point_tick.png]][[/img]]" or ""
-        local text = "[[img:ui/flags/wh_main_chs_chaos/mon_24.png]][[/img]] The End Times [[img:icon_corruption_chs]][[/img]]"
-            .. "\nDevastated provinces  " .. total .. "   |   Goal  " .. goal .. tick
-            .. "\n\nWard save for the leader's army   " .. percent(data.devastation_bonus_effect_key_ward)
-            .. "\nArmy upkeep   " .. percent(data.devastation_bonus_effect_key_upkeep)
-            .. "\nIncome from razing, looting and sacking   " .. percent(data.devastation_bonus_effect_key_income)
+        local text = "[[img:ui/flags/wh_main_chs_chaos/mon_24.png]][[/img]] " .. t.menu .. " [[img:icon_corruption_chs]][[/img]]"
+            .. "\n" .. t.total .. "  " .. total .. "   |   " .. t.goal .. "  " .. goal .. tick
+            .. "\n\n" .. bonus(data.devastation_bonus_effect_key_ward, t.ward)
+            .. "\n" .. bonus(data.devastation_bonus_effect_key_upkeep, t.upkeep)
+            .. "\n" .. bonus(data.devastation_bonus_effect_key_income, t.income)
         ask(text, function(yes)
             if not yes then return finish() end
             cm:set_saved_value("aedf_paused", false)
             scan(true)
         end, nil, true, {
-            {"Credited provinces", function()
+            {t.credited, function()
                 local names = {}
                 for _,pk in ipairs(a.persistent.devastated_province_key_list) do
                     names[#names+1] = display_name("provinces_onscreen_", pk)
                 end
-                page("Credited provinces", names, 1)
+                page(t.credited, names, 1)
             end},
-            {"Raze history", function()
+            {t.history, function()
                 local lines = {}
                 for i=#history,1,-1 do
                     local entry = history[i]
-                    local author = entry.role == "Archaon" and entry.role or display_name("factions_screen_name_", entry.faction)
-                    lines[#lines+1] = "T" .. entry.turn .. "  " .. display_name("regions_onscreen_", entry.key) .. " - " .. author
+                    local author = entry.role == "Archaon" and t.archaon or display_name("factions_screen_name_", entry.faction)
+                    lines[#lines+1] = t.turn .. " " .. entry.turn .. "  " .. display_name("regions_onscreen_", entry.key) .. " - " .. author
                 end
-                page("Raze history", lines, 1)
+                page(t.history, lines, 1)
             end},
-            {"Restore all excluded provinces", function()
+            {t.restore, function()
                 excluded = {}
                 cm:set_saved_value("aedf_excluded", excluded)
                 show_overview()
@@ -350,7 +441,7 @@ cm:add_first_tick_callback(function()
         if audit_only or not active() then return end
         local root = core:get_ui_root()
         local bar = find_uicomponent(root, "menu_bar")
-        button(bar or root, "aedf_menu", "The End Times", 16, 48, 150)
+        button(bar or root, "aedf_menu", t.menu, 16, 48, 202)
         core:remove_listener("aedf_menu")
         core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
             return ctx.string == "aedf_menu" and cm:is_local_players_turn() and active()

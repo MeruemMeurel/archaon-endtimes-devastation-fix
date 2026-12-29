@@ -2,6 +2,8 @@
 
 Single-player Immortal Empires • Lord of the End Times path • Based on WH3 9.0.6
 
+The panel follows your game language automatically. It recognizes 13 languages and uses English if it can't identify yours.
+
 If you raze three settlements out of four as Archaon and the province shows Vermintide devastation, check your long victory counter. The game can give the Skaven credit even if they never set foot there.
 
 This mod checks your existing save and any new settlements you or your direct vassals raze. When it recovers a province, the game updates your objective and bonuses through its own devastation events.

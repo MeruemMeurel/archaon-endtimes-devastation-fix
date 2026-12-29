@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.8
+
+- The panel now recognizes 13 interface languages from game text. It uses the game's own labels and bonus descriptions where available. Custom prompts fall back to English if the language is unclear.
+
 ## 0.1.0-beta.7
 
 - Fixed a case where Archaon's ruins lock also applied to inhabited settlements. The main pack checks existing saves and newly devastated areas. Ruins keep their lock. The audit pack only reports affected towns.

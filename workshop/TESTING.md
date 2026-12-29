@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+For Beta 8, check the panel in Italian and English. Restart WH3 after switching languages and load the same save. Check the menu title, map names, bonus signs, history and exclusions. Look for clipped text, especially at higher UI scales.
+
 For Beta 7, check a Chaos-devastated province with three ruins and one inhabited town. After loading, wait a few seconds and reopen the settlement panel. Check whether the chains disappear from the town and the occupation options return after a siege. The three ruins should stay locked. Check the same province again after reloading. Its point should count only once.
 
 1. Close WH3. Keep a backup from before the final Vermintide battle outside the Steam sync folders. Record the exact build, active mods, campaign turn, devastation count and current bonuses.

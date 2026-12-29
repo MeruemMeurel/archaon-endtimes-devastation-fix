@@ -312,7 +312,7 @@ click("aedf_action_1")
 assert(prompt:find("Credited provinces (1)",1,true) and prompt:find("Obsidian Peaks",1,true))
 click("aedf_action_1")
 click("aedf_action_2")
-assert(prompt:find("Raze history (3)",1,true) and prompt:find("T27  Clar Karond - Archaon",1,true))
+assert(prompt:find("Raze history (3)",1,true) and prompt:find("Turn 27  Clar Karond - Archaon",1,true))
 assert(prompt:find("2 - vassal",1,true))
 click("aedf_no")
 assert(#saved.aedf_history==3)
@@ -397,3 +397,34 @@ setup(3,3)
 p.long_victory_condition_chosen_option_key="option_1"
 tick()
 assert(p.devastated_provinces_total==0)
+
+p.long_victory_condition_chosen_option_key="option_2"
+local original=common.get_localised_string
+local words={}
+common.get_localised_string=function(key) return words[key] or original(key) or key end
+for victory,title in pairs({
+    Victory="The End Times", Vittoria="Fine dei Tempi", Victoire="La Fin des Temps",
+    Sieg="Die Endzeit", Victoria="El Fin de los Tiempos", ["Vítězství"]="Konec časů",
+    ["승리"]="엔드 타임", ["Zwycięstwo"]="Koniec Czasów", ["Vitória"]="Fim dos Tempos",
+    ["Победа"]="Конец Времён", ["胜利"]="终焉之时", ["勝利"]="終焉之時", Zafer="Son Zamanlar",
+    Unknown="The End Times"
+}) do
+    setup(0,0)
+    words.random_localisation_strings_string_victory= " [[b]]"..victory.."[[/b]] "
+    tick()
+    assert(labels.aedf_menu==title,victory)
+end
+setup(3,0)
+saved.aedf_razes={["1"]={role="Direct vassal",faction="ally"}}
+words={campaign_localised_strings_string_turn="Turno"}
+tick()
+assert(labels.aedf_menu=="The End Times") -- ambiguous across three languages
+words.random_localisation_strings_string_yes="Sì"
+words["effects_description_"..data.devastation_bonus_effect_key_ward]="Salvezza %+n%"
+tick()
+assert(labels.aedf_menu=="Fine dei Tempi")
+click("aedf_yes")
+assert(labels.aedf_region_1=="Clar Karond - Vassallo diretto")
+click("aedf_menu")
+assert(prompt:find("Salvezza +20%",1,true))
+assert(saved.aedf_razes["1"].role=="Direct vassal")

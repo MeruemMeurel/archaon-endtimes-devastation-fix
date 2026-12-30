@@ -335,8 +335,10 @@ cm:add_first_tick_callback(function()
         local regions = cm:model():world():region_manager():region_list()
         for i = 0, regions:num_items() - 1 do
             local r = regions:item_at(i)
-            clear_occupied_lock(r)
-            if dm:get_region_devastation_culture(r:name()) == v.invasion_culture_key then
+            if not automatic_only then clear_occupied_lock(r) end
+            -- inspect requires a persistent claim. Skip engine lookups for unclaimed regions in Lite.
+            if (not automatic_only or dm.persistent[r:name()])
+                and dm:get_region_devastation_culture(r:name()) == v.invasion_culture_key then
                 local area = r:event_area_name()
                 if area and not seen[area] then
                     seen[area] = true
@@ -519,15 +521,17 @@ cm:add_first_tick_callback(function()
         end, true)
         return
     end
-    core:add_listener("aedf_occupied", "ScriptedEventRegionDevastated", function(ctx)
-        return ctx:devastation_culture_key() == chaos and active() and not ctx:region():is_abandoned()
-    end, function(ctx)
-        local key = ctx:region():name()
-        cm:callback(function() clear_occupied_lock(cm:get_region(key)) end, 0.5)
-    end, true)
     if automatic_only then
-        cm:callback(initial_scan, 2)
+        core:progress_on_loading_screen_dismissed(function()
+            cm:callback(initial_scan, 10)
+        end)
     else
+        core:add_listener("aedf_occupied", "ScriptedEventRegionDevastated", function(ctx)
+            return ctx:devastation_culture_key() == chaos and active() and not ctx:region():is_abandoned()
+        end, function(ctx)
+            local key = ctx:region():name()
+            cm:callback(function() clear_occupied_lock(cm:get_region(key)) end, 0.5)
+        end, true)
         cm:callback(function()
             core:progress_on_loading_screen_dismissed(initial_scan)
         end, 2)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.12 Lite
+
+- Lite leaves occupation locks to the game and schedules the first scan ten seconds after loading. It skips engine lookups for regions without a saved devastation record. New razes still trigger individual checks.
+
 ## 0.1.0-beta.11 Lite
 
 - Released the automatic-only pack to isolate a crash reported with the menu builds. Lite skips the custom UI, camera controls and model refresh. Automatic recovery and existing exclusions still apply.

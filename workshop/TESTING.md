@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+For Beta 12 Lite, use the same backup for both runs. First disable all copies of this mod. Load the campaign, wait 20 seconds, select a lord and check the long victory objective. Exit without saving. Repeat with only the Lite pack enabled. Record any freeze, whether it starts during loading or after the map appears, and whether selecting a lord works. There is no custom button. The game may still apply chains to inhabited towns. Older menu tests below do not apply to Lite.
+
 Avoid Beta 9. For Beta 10, use a copy of the affected save. First check whether the campaign stays stable with the mod disabled. Exit without saving. With only the main pack enabled, wait for the button to appear on your turn, then click once. Leave the model refresh command alone. If the panel fails to appear, stop testing and keep the latest script log and crash dump. Look for `[AEDF]` entries from `initial scan started` through `menu ready`, `menu clicked`, `opening overview` and `panel visible`.
 
 For Beta 9, compare an invisible old ruin and a visible new one at the same camera distance. Save and reload before using **Refresh ruin models**. Record any change. Open the panel under the button, run the command once and check whether both names appear. Compare the map again, then reload a new save. Check the province total, occupied towns and ordinary ruins. If a listed ruin stays invisible, capture its `[AEDF] refresh` log line.

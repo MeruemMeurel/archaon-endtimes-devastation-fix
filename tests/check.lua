@@ -138,13 +138,31 @@ local tick
 cm.add_first_tick_callback=function(_,fn) tick=fn end
 if lite then
     local function forbidden() error("UI access in Lite") end
-    core.get_ui_root,core.get_or_create_component,core.progress_on_loading_screen_dismissed=forbidden,forbidden,forbidden
+    core.get_ui_root,core.get_or_create_component=forbidden,forbidden
     cm.get_camera_position,cm.scroll_camera_to_region,cm.set_camera_position=forbidden,forbidden,forbidden
     cm.set_settlement_devastated_state,common.get_localised_string=forbidden,forbidden
+    local remove_bundle=cm.remove_effect_bundle_from_region
+    cm.remove_effect_bundle_from_region=function(self,bundle,key)
+        assert(bundle~=block,"Lite removed the occupation lock")
+        remove_bundle(self,bundle,key)
+    end
 end
 assert(loadstring(source))()
 setup(3,3)
-tick()
+if lite then
+    local dismissed,scan
+    local callback,progress=cm.callback,core.progress_on_loading_screen_dismissed
+    core.progress_on_loading_screen_dismissed=function(_,fn) dismissed=fn end
+    cm.callback=function(_,fn,seconds) assert(seconds==10 and not scan);scan=fn end
+    tick()
+    assert(dismissed and not scan and not listeners.aedf_occupied)
+    dismissed()
+    assert(scan and p.devastated_provinces_total==0)
+    cm.callback,core.progress_on_loading_screen_dismissed=callback,progress
+    scan()
+else
+    tick()
+end
 if audit then
     regions[4].blocked=true
     dm.persistent["4"]={devastation_culture=a.config.devastation_culture_key,
@@ -157,10 +175,10 @@ if audit then
 end
 assert(p.devastated_provinces_total==1 and table.concat(effects,",")=="2,-2,2")
 assert(regions[1].blocked and regions[2].blocked and regions[3].blocked)
-assert(not regions[4].blocked, "Occupied fourth settlement received the ruins lock")
+assert((not not regions[4].blocked)==lite)
 regions[4].blocked=true
 tick()
-assert(not regions[4].blocked and regions[1].blocked)
+assert((not not regions[4].blocked)==lite and regions[1].blocked)
 assert(p.devastated_provinces_total==1)
 setup(2,2)
 regions[4].blocked=true
@@ -199,7 +217,7 @@ for _,crisis in ipairs({true,false}) do
         assert(p.devastated_provinces_total==(i==3 and 1 or 0))
     end
     assert(dm.persistent["4"].devastation_culture==a.config.devastation_culture_key)
-    assert(not regions[4].blocked and regions[3].blocked)
+    assert((not not regions[4].blocked)==lite and regions[3].blocked)
     tick()
     assert(p.devastated_provinces_total==1)
 end

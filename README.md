@@ -1,16 +1,18 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Test Beta 11 Lite](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.11) · [Beta 8](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.8) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Test Beta 12 Lite](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.12) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
-**Avoid the Beta 9 and 10 menu builds.** A crash after loading is under investigation. Beta 11 Lite is an experimental test build based on the 9.0.6 scripts. Test on a copy of your save.
+**Avoid the Beta 9 and 10 menu builds.** A crash after loading is under investigation. Beta 12 Lite is an experimental test build based on the 9.0.6 scripts. Test on a copy of your save.
 
-## Beta 11 Lite
+## Beta 12 Lite
 
 Close the game. Move every previous copy of this mod out of the data folder, including renamed copies and the audit pack. Install only `archaon_endtimes_devastation_fix_lite.pack`. Enable it in the launcher. Compare the same backed-up save with the mod disabled and with Lite alone. Select a lord and check the long victory objective. Exit without overwriting the original.
 
-Lite has no custom button, panel, camera movement or model refresh. It retains automatic recovery, raze tracking, existing exclusions and the occupied-town check. Ambiguous provinces stay unchanged. Automatic recovery can change campaign state. The full interface instructions below apply to earlier versions.
+Lite schedules the first scan ten seconds after the loading screen closes. It tracks new razes immediately. Automatic recovery can change campaign state. Ambiguous and previously excluded provinces stay unchanged.
+
+Lite has no custom button, panel, camera movement or model refresh. It leaves occupation locks to the game, so inhabited towns may still show chains. It cannot undo changes already saved. The full interface instructions below apply to earlier versions.
 
 ## Earlier builds and development testing
 

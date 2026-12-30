@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.14
+
+- The overview uses plain text and the saved province count. It shows expected bonuses from the campaign formula. Opening it no longer reads live faction effects or looks up effect descriptions.
+- Added logging around panel creation and cleanup after Lua errors. The crash when selecting a character after a failed menu click still needs in-game testing.
+
 ## 0.1.0-beta.13
 
 - Restored the multilingual panel on demand. Check progress, bonuses, credited provinces and raze history. Start a manual review to see ambiguous provinces. Click a settlement row to move the camera.

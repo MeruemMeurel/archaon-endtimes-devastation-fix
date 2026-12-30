@@ -32,7 +32,7 @@ local strings = {
     done = {"No provinces to review right now.", "Nessuna provincia da verificare.", "Aucune province à examiner.", "Keine Provinzen zu prüfen.", "No hay provincias que revisar.", "Žádné provincie ke kontrole.", "검토할 영지가 없습니다.", "Brak prowincji do sprawdzenia.", "Nenhuma província para revisar.", "Нет провинций для проверки.", "暂无需要检查的行省。", "暫無需要檢查的行省。", "İncelenecek eyalet yok."},
     total = {"Devastated provinces", "Province devastate", "Provinces dévastées", "Verwüstete Provinzen", "Provincias devastadas", "Zpustošené provincie", "황폐해진 영지", "Spustoszone prowincje", "Províncias devastadas", "Разорённые провинции", "已荒废的行省", "已荒廢的行省", "Harap edilen eyaletler"},
     goal = {"Goal", "Obiettivo", "Objectif", "Ziel", "Objetivo", "Cíl", "목표", "Cel", "Meta", "Цель", "目标", "目標", "Hedef"},
-    unknown = {"Unavailable", "Dato non disponibile", "Indisponible", "Nicht verfügbar", "No disponible", "Nedostupné", "확인 불가", "Brak danych", "Indisponível", "Нет данных", "暂无数据", "暫無資料", "Veri yok"},
+    expected = {"Expected bonuses", "Bonus previsti", "Bonus prévus", "Erwartete Boni", "Bonificaciones previstas", "Očekávané bonusy", "예상 보너스", "Przewidywane premie", "Bônus previstos", "Ожидаемые бонусы", "预计加成", "預計加成", "Beklenen bonuslar"},
     ward = {"Ward save for the leader's army", "Resistenza dell'armata del leader", "Résistance de l'armée du chef", "Rettungswurf der Armee des Anführers", "Salvación del ejército del líder", "Ochrana velitelovy armády", "지도자 군단의 피해 저항", "Odporność armii przywódcy", "Proteção do exército do líder", "Защита армии лидера", "领袖军队特保", "領袖軍隊特保", "Liderin ordusuna koruma"},
     upkeep = {"Army upkeep", "Mantenimento eserciti", "Entretien des armées", "Armeeunterhalt", "Mantenimiento de ejércitos", "Údržba armád", "군단 유지비", "Utrzymanie armii", "Manutenção dos exércitos", "Содержание армий", "军队维持费", "軍隊維持費", "Ordu bakımı"},
     income = {"Income from razing, looting and sacking", "Entrate da distruzioni e saccheggi", "Revenus des pillages et destructions", "Einnahmen aus Plünderung und Zerstörung", "Ingresos por arrasar, saquear y robar", "Příjmy z ničení a plenění", "파괴 및 약탈 수입", "Dochód z niszczenia i grabieży", "Renda de saques e destruição", "Доход от разрушения и грабежа", "夷平与劫掠收入", "夷平與劫掠收入", "Yıkım ve yağma geliri"},
@@ -210,8 +210,8 @@ cm:add_first_tick_callback(function()
     local panel_open, camera
     local menu_x, menu_y = 16, 48
     local function close()
-        core:remove_listener(id)
         if panel_open then
+            core:remove_listener(id)
             local panel = find_uicomponent(core:get_ui_root(), id)
             if panel then panel:Destroy() end
         end
@@ -235,6 +235,7 @@ cm:add_first_tick_callback(function()
         rows = rows or {}
         local height = (overview and 265 or (not answer and 262 or 206)) + #rows * 37 + (actions and #actions * 37 or 0)
         local w,h = core:get_screen_resolution()
+        log("creating panel")
         local panel = core:get_or_create_component(id, "ui/templates/panel_frame.twui.xml")
         if not panel then return log("panel creation failed") end
         panel_open = true
@@ -245,16 +246,8 @@ cm:add_first_tick_callback(function()
         panel:SetTextHAlign("centre")
         panel:SetTextVAlign("top")
         panel:SetStateText("\n" .. text, id)
+        log("panel text set")
         local locations, commands = {}, {}
-        if overview then
-            local divider = core:get_or_create_component("aedf_divider", "ui/templates/panel_subtitle.twui.xml", panel)
-            divider:SetCanResizeHeight(true)
-            divider:Resize(326, 14)
-            divider:SetImagePath("ui/skins/default/separator_skull.png", 0, false)
-            divider:SetDockingPoint(1)
-            divider:SetDockOffset(87, 181)
-            divider:SetInteractive(false)
-        end
         for i,action in ipairs(actions or {}) do
             local key = "aedf_action_" .. i
             commands[key] = action[2]
@@ -374,34 +367,13 @@ cm:add_first_tick_callback(function()
     show_overview = function()
         local total = a.persistent.devastated_provinces_total
         local goal = a.config.mission_data.long_victory_mission.devastation_objective.total_provinces_to_devastate
-        local bundles = cm:get_faction(a.config.archaon_faction_key):effect_bundles()
-        local values = {}
-        for i = 0, bundles:num_items() - 1 do
-            local bundle = bundles:item_at(i)
-            if bundle:key() == data.devastation_bonus_effect_bundle_key then
-                local effects = bundle:effects()
-                for j = 0, effects:num_items() - 1 do
-                    local effect = effects:item_at(j)
-                    values[effect:key()] = effect:value()
-                end
-                break
-            end
-        end
-        local function bonus(key, fallback)
-            local value = values[key]
-            local amount = value and string.format("%+g%%", value) or (total == 0 and "0%" or t.unknown)
-            local description = native("effects_description_" .. key, "")
-            if description:find("%+n%", 1, true) then
-                return (description:gsub("%%%+n%%", function() return amount end))
-            end
-            return fallback .. "   " .. amount
-        end
-        local tick = total >= goal and " [[img:ui/skins/default/bullet_point_tick.png]][[/img]]" or ""
-        local text = "[[img:ui/flags/wh_main_chs_chaos/mon_24.png]][[/img]] " .. t.menu .. " [[img:icon_corruption_chs]][[/img]]"
-            .. "\n" .. t.total .. "  " .. total .. "   |   " .. t.goal .. "  " .. goal .. tick
-            .. "\n\n" .. bonus(data.devastation_bonus_effect_key_ward, t.ward)
-            .. "\n" .. bonus(data.devastation_bonus_effect_key_upkeep, t.upkeep)
-            .. "\n" .. bonus(data.devastation_bonus_effect_key_income, t.income)
+        -- Mirror apply_devastated_province_bonus without querying live faction effects.
+        local amount = total * 2
+        local gain = amount == 0 and "0%" or "+" .. amount .. "%"
+        local reduction = amount == 0 and "0%" or "-" .. amount .. "%"
+        local text = t.menu .. "\n" .. t.total .. "  " .. total .. "   |   " .. t.goal .. "  " .. goal
+            .. "\n\n" .. t.expected .. "\n" .. t.ward .. "   " .. gain
+            .. "\n" .. t.upkeep .. "   " .. reduction .. "\n" .. t.income .. "   " .. gain
         ask(text, function(yes)
             if not yes then return finish() end
             cm:set_saved_value("aedf_paused", false)
@@ -449,8 +421,12 @@ cm:add_first_tick_callback(function()
                     return log("menu unavailable during loading or outside the player's turn")
                 end
                 log("opening overview")
-                finish()
-                show_overview()
+                if panel_open then finish() end
+                local ok, err = pcall(show_overview)
+                if not ok then
+                    log("overview failed: " .. tostring(err))
+                    close()
+                end
             end, 0.1)
         end, true)
         log("menu ready")

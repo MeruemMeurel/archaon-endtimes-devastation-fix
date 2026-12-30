@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+For Beta 14, remove older packs and load a backup. Select a character before opening the menu. Click The End Times once. If no panel appears, stop there and keep the latest script log. Look for [AEDF] messages including "opening overview", "creating panel", "panel text set", "panel visible" or "overview failed". If the panel opens, close it and select a character again. Check the expected bonus values against the long victory tally. Report any flicker separately.
+
 For Beta 13, remove Lite and install only the main pack. Load the same backup used with Beta 12 Lite. Wait for the button and select a lord before opening the panel. Check progress, close the panel and select a different lord. Reopen the panel, check history and start a review. The camera should stay still until you click a settlement row. Close the review, end the turn and reload a separate save. If a crash recurs, note the last action and keep the dump. Return to Lite using the original backup.
 
 For Beta 12 Lite, use the same backup for both runs. First disable all copies of this mod. Load the campaign, wait 20 seconds, select a lord and check the long victory objective. Exit without saving. Repeat with only the Lite pack enabled. Record any freeze, whether it starts during loading or after the map appears, and whether selecting a lord works. There is no custom button. The game may still apply chains to inhabited towns. Older menu tests below do not apply to Lite.

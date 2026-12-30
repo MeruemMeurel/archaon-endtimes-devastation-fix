@@ -14,7 +14,7 @@ local listeners, regions, effects = {}, {}, {}
 local increments, completions = 0, 0
 local prompt, focus, restored
 local panel_x, panel_y, width, height = nil, nil, 1920, 1080
-local saved, labels, bundles = {}, {}, {}
+local saved, labels = {}, {}
 table.size=function(t) return #t end
 local function list(items)
     return {is_null_interface=no, num_items=function() return #items end, item_at=function(_,i) return items[i+1] end}
@@ -32,7 +32,7 @@ cm = stub{
     turn_number=function() return 27 end, model=identity, world=identity, region_manager=identity, region_list=function() return list(regions) end,
     get_region=function(_,k) return regions[tonumber(k)] end,
     callback=function(_,fn) fn() end, get_campaign_ui_manager=identity, override=identity,
-    get_faction=function() return {has_effect_bundle=no, effect_bundles=function() return list(bundles) end} end,
+    get_faction=function() return {has_effect_bundle=no, effect_bundles=function() error("Unexpected effect query") end} end,
     create_new_custom_effect_bundle=function()
         effects = {}
         return {add_effect=function(_,_,_,v) table.insert(effects,v) end}
@@ -430,21 +430,8 @@ assert(p.devastated_provinces_total==8 and table.concat(effects,",")=="16,-16,16
 assert(increments==1 and completions==1)
 p.devastated_provinces_total=10
 click("aedf_menu")
-assert(prompt:find("Unavailable",1,true))
-click("aedf_no")
-local data=a.config.devastation_data
-local function effect(key,value)
-    return {key=function() return key end,value=function() return value end}
-end
-bundles={{key=function() return data.devastation_bonus_effect_bundle_key end,
-    effects=function() return list({
-        effect(data.devastation_bonus_effect_key_ward,20),
-        effect(data.devastation_bonus_effect_key_upkeep,-20),
-        effect(data.devastation_bonus_effect_key_income,19)
-    }) end}}
-click("aedf_menu")
 assert(prompt:find("Devastated provinces  10",1,true) and prompt:find("Goal  8",1,true))
-assert(prompt:find("+20%",1,true) and prompt:find("-20%",1,true) and prompt:find("+19%",1,true))
+assert(prompt:find("+20%",1,true) and prompt:find("-20%",1,true) and prompt:find("Expected bonuses",1,true) and not prompt:find("[[img",1,true))
 click("aedf_no")
 setup(3,3)
 p.long_victory_condition_chosen_option_key="option_1"
@@ -473,7 +460,6 @@ words={campaign_localised_strings_string_turn="Turno"}
 tick()
 assert(labels.aedf_menu=="The End Times") -- ambiguous across three languages
 words.random_localisation_strings_string_yes="Sì"
-words["effects_description_"..data.devastation_bonus_effect_key_ward]="Salvezza %+n%"
 tick()
 assert(labels.aedf_menu=="Fine dei Tempi")
 click("aedf_menu")
@@ -481,11 +467,10 @@ click("aedf_yes")
 click("aedf_yes")
 assert(labels.aedf_region_1=="Clar Karond - Vassallo diretto")
 click("aedf_menu")
-assert(prompt:find("Salvezza +20%",1,true))
+assert(prompt:find("Bonus previsti",1,true) and prompt:find("0%",1,true))
 assert(saved.aedf_razes["1"].role=="Direct vassal")
 
 words={}
-setup(3,3)
 -- Reproduce a slow load, an immediate double-click and a rebuilt HUD.
 setup(2,2)
 components={}
@@ -515,3 +500,30 @@ click("aedf_menu")
 core.is_loading_screen_visible=yes
 table.remove(pending,1)()
 assert(not components.aedf_recovery)
+
+-- A failed frame must leave no active panel or click handler. A retry should work.
+core.is_loading_screen_visible=no
+local create=core.get_or_create_component
+core.get_or_create_component=function(self,key,path,parent)
+    local component=create(self,key,path,parent)
+    if key=="aedf_recovery" then
+        component.SetStateText=function() error("frame unavailable") end
+    end
+    return component
+end
+click("aedf_menu")
+table.remove(pending,1)()
+assert(not components.aedf_recovery and not listeners.aedf_recovery)
+core.get_or_create_component=create
+cm.get_faction=function() error("overview queried a live faction") end
+common.get_localised_string=function() error("overview queried game text") end
+for _,total in ipairs({0,1,8,12}) do
+    p.devastated_provinces_total=total
+    click("aedf_menu")
+    table.remove(pending,1)()
+    assert(components.aedf_recovery and listeners.aedf_recovery)
+    assert(prompt:find("Expected bonuses",1,true) and prompt:find(tostring(total*2).."%",1,true))
+    assert(not components.aedf_divider)
+    click("aedf_no")
+    assert(not components.aedf_recovery and not listeners.aedf_recovery)
+end

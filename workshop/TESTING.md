@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+For Beta 16, check that the panel opens below the top-left button. Open a review and verify that the camera zooms to a ruin and the game shows its province. Try a different settlement row and advance to the next province. Verify that navigation alone never awards credit. Close the review, select a character and check that the map remains responsive.
+
 For Beta 15, remove all older packs and load a backup. After the button appears, select a character, then click The End Times. Check that the translated panel opens immediately on the right with the Chaos emblem. If it does not appear, stop and keep the latest script log. Otherwise close it and select another character. Repeat after ending a turn. Use Beta 12 Lite for regular play while testing.
 
 For Beta 14, remove older packs and load a backup. Select a character before opening the menu. Click The End Times once. If no panel appears, stop there and keep the latest script log. Look for [AEDF] messages including "opening overview", "creating panel", "panel text set", "panel visible" or "overview failed". If the panel opens, close it and select a character again. Check the expected bonus values against the long victory tally. Report any flicker separately.

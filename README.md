@@ -1,6 +1,6 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Test Beta 15 with the panel](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.15) · [Beta 12 Lite](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.12) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Test Beta 16 with the panel](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.16) · [Beta 12 Lite](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.12) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
@@ -10,7 +10,7 @@ In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raz
 
 Close the game. Move every previous copy of this mod out of the data folder, including renamed copies and the audit pack. Copy one pack into the WH3 data folder and enable it in the launcher.
 
-- **Beta 15** uses `archaon_endtimes_devastation_fix.pack`. The button appears after the initial scan. Click it on your turn to open the panel. Start a review yourself to see ambiguous provinces.
+- **Beta 16** uses `archaon_endtimes_devastation_fix.pack`. The button appears after the initial scan. Click it on your turn to open the panel. Start a review yourself to see ambiguous provinces.
 - **Beta 12 Lite** uses `archaon_endtimes_devastation_fix_lite.pack`. It runs without a custom interface.
 
 Both versions track new razes immediately and schedule the first scan ten seconds after the loading screen closes. Automatic recovery can change campaign state. It skips ambiguous and previously excluded provinces. Neither version changes ruin models or removes occupation locks. The game may still apply chains to inhabited towns.
@@ -37,7 +37,7 @@ Winning the final Vermintide battle may let the game reassess a province the nex
 
 ### Using the panel
 
-The button appears after the initial scan. Click it to open the panel on the right side of the screen. The panel uses the original campaign emblem and objective check mark.
+The button appears after the initial scan. Click it to open the panel below the button at the top left. The panel uses the original campaign emblem and objective check mark.
 
 On your turn, open **The End Times** below the top-left campaign menu. You can check your total here even after you've reached eight provinces. **Expected bonuses** uses the campaign formula. Each credited province adds two percentage points to ward save for the leader’s army, reduces upkeep by 2% and increases income from razing, looting and sacking by 2%. The panel does not verify active effects.
 
@@ -46,7 +46,7 @@ On your turn, open **The End Times** below the top-left campaign menu. You can c
 Opening the overview won't give you credit. Choose **Review provinces** to scan again and check ambiguous provinces. The first number you see in each group tells you how many provinces await a decision. Those with some evidence come first. You'll only see the group without evidence when you start a review yourself.
 
 - Choose **Review** to open a group or **Skip group** to leave it unchanged.
-- Click a settlement row to center the camera. You can also move the camera and click the map outside the panel. Selecting a settlement doesn't give you credit.
+- Each review selects and zooms to a ruin, preferring one with evidence of Archaon's involvement. Click a settlement row to select another location. You can also move the camera and click the map outside the panel. Selecting a settlement doesn't give you credit.
 - The first fraction shows your place in the group. **Ruins** shows how many settlements are abandoned. Choose **Claim** to give Chaos credit or **Next** to leave the province unchanged. If you can't tell who razed most of the settlements after you chose the path, skip the province.
 - **Exclude until restored** keeps a province out of automatic and manual recovery, even after you reload. To check excluded provinces again, choose **Restore all excluded provinces**, then **Review provinces**.
 - **Skip for now** closes the panel and pauses prompts until you choose **The End Times → Review provinces**. The game saves this preference. Tracking and automatic recovery continue. Closing the review returns the camera to where you started.

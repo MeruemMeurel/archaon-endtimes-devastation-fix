@@ -140,6 +140,7 @@ cm:add_first_tick_callback(function()
         if not area or area:is_null_interface() then return end
         local n, marked, ruins = area:num_items(), 0, 0
         local details, evidence, other = {}, 0, 0
+        local first_ruin, marked_ruin
         for i = 0, n - 1 do
             local r = area:item_at(i)
             local state = dm.persistent[r:name()]
@@ -160,6 +161,10 @@ cm:add_first_tick_callback(function()
                 ruins = ruins + 1
                 status = t.ruin
                 local record = records[r:name()]
+                first_ruin = first_ruin or r:name()
+                if (record and record.role ~= "Other") or (not record and blocked) then
+                    marked_ruin = marked_ruin or r:name()
+                end
                 if record and record.role == "Other" then
                     status = t.other
                     other = other + 1
@@ -186,7 +191,7 @@ cm:add_first_tick_callback(function()
         log(pk .. " Vermintide ruins=" .. ruins .. "/" .. n .. " Archaon=" .. marked)
         if (ruins - other) * 2 > n and a:should_region_be_devastated(region) then
             return {key=key, province=pk, auto=marked * 2 > n, count=ruins .. "/" .. n,
-                evidence=evidence, details=details}
+                evidence=evidence, details=details, focus=marked_ruin or first_ruin}
         end
     end
 
@@ -208,6 +213,21 @@ cm:add_first_tick_callback(function()
     end
 
     local panel_open, camera
+    local menu_x, menu_y = 16, 48
+    local function focus_settlement(key)
+        if not cm:is_local_players_turn() then return end
+        local region = cm:get_region(key)
+        if not is_region(region) or region:is_null_interface() then return end
+        local settlement = region:settlement()
+        if not settlement or settlement:is_null_interface() then return end
+        camera = camera or {cm:get_camera_position()}
+        local cqi = settlement:cqi()
+        if cqi and cqi > 0 then
+            local ok, result = pcall(common.call_context_command, "CcoCampaignSettlement", cqi, "SelectAndZoom(false)")
+            if ok and result ~= false then return end
+        end
+        cm:scroll_camera_to_region(a.config.archaon_faction_key, key, 0.4)
+    end
     local function close()
         if panel_open then
             core:remove_listener(id)
@@ -240,7 +260,7 @@ cm:add_first_tick_callback(function()
         panel_open = true
         panel:Resize(500, height, false)
         panel:SetDockingPoint(1)
-        panel:SetDockOffset(math.max(0, w - 517), math.max(0, math.floor((h - height) / 2)))
+        panel:SetDockOffset(math.max(0, math.min(menu_x, w - 500)), math.max(0, math.min(menu_y + 34 + 6, h - height)))
         panel:SetTextHAlign("centre")
         panel:SetTextVAlign("top")
         panel:SetStateText("\n" .. text, id)
@@ -286,8 +306,7 @@ cm:add_first_tick_callback(function()
             if commands[ctx.string] and cm:is_local_players_turn() then
                 commands[ctx.string]()
             elseif target then
-                camera = camera or {cm:get_camera_position()}
-                cm:scroll_camera_to_region(a.config.archaon_faction_key, target, 0.4)
+                focus_settlement(target)
             elseif ctx.string == "aedf_later" then
                 pause()
             elseif not answer or not cm:is_local_players_turn() then
@@ -343,6 +362,7 @@ cm:add_first_tick_callback(function()
         local function review(group, i, done)
             local item = group[i]
             if not item then return done() end
+            focus_settlement(item.focus)
             confirm(item, function() review(group, i + 1, done) end, i .. "/" .. #group .. "  ")
         end
         local function review_unmarked()
@@ -418,7 +438,7 @@ cm:add_first_tick_callback(function()
         if not t.menu then t = interface_text() end
         local root = core:get_ui_root()
         local bar = find_uicomponent(root, "menu_bar")
-        button(bar or root, "aedf_menu", t.menu, 16, 48, 202)
+        button(bar or root, "aedf_menu", t.menu, menu_x, menu_y, 202)
         core:remove_listener("aedf_menu")
         core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
             return ctx.string == "aedf_menu" and cm:is_local_players_turn() and active() and not core:is_loading_screen_visible()

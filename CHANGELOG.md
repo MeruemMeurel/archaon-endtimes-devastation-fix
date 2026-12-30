@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.16
+
+- Moved the panel to the top left below The End Times. The button still opens the panel directly.
+- Reviewing a province now selects and zooms to a ruin, preferring one with evidence of Archaon's involvement. Click another settlement row to inspect it. Selection alone grants no credit.
+
 ## 0.1.0-beta.15
 
 - Restored the Beta 8 campaign bar button, immediate click handling, right-side layout and icons. Retained calculated bonuses, manual review and the delayed initial scan. This is a test build for a reported crash after a failed menu click.

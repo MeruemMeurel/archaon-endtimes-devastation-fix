@@ -12,7 +12,7 @@ generate_SCRIPTED_MISSION_objective = noop
 generate_DESTROY_FACTION_objective = noop
 local listeners, regions, effects = {}, {}, {}
 local increments, completions = 0, 0
-local prompt, focus, restored
+local prompt, focus, restored, selected
 local panel_x, panel_y, width, height = nil, nil, 1920, 1080
 local saved, labels = {}, {}
 table.size=function(t) return #t end
@@ -81,7 +81,11 @@ find_uicomponent = function(parent,child)
     if child=="menu_bar" then return core end
     if child=="button_txt" then return stub{SetText=function(_,text) labels[parent.key]=text end} end
 end
-common = {get_localised_string=function(key)
+common = {call_context_command=function(context,cqi,command)
+    assert(context=="CcoCampaignSettlement" and command=="SelectAndZoom(false)")
+    selected=cqi
+    focus=tostring(cqi-100)
+end, get_localised_string=function(key)
     if key=="regions_onscreen_1" then return "Clar Karond" end
     if key=="provinces_onscreen_peaks" then return "Obsidian Peaks" end
 end}
@@ -125,6 +129,7 @@ local function setup(ruins, marked)
             return r.marked
         end
         r.settlement=identity
+        r.cqi=function() return 100+tonumber(r:name()) end
         r.primary_building_chain=noop
         r.display_primary_building_chain=noop
         r.settlement_type_key=function() return r.marked and a.config.devastation_data.settlement_type or "ordinary" end
@@ -258,12 +263,15 @@ click("aedf_menu")
 click("aedf_yes")
 assert(prompt:find("Partial Archaon evidence",1,true))
 click("aedf_yes")
-assert(not focus and prompt:find("1/1  Obsidian Peaks",1,true))
+assert(focus=="1" and selected==101 and prompt:find("1/1  Obsidian Peaks",1,true))
 assert(labels.aedf_region_1=="Clar Karond - Both markers" and prompt:find("Ruins 3/4",1,true))
 assert(labels.aedf_region_2=="2 - Ruin" and labels.aedf_region_4=="4 - Settled")
 assert(not listeners.aedf_recovery[1]({string="settlement_panel"}))
 click("aedf_region_2")
-assert(focus=="2" and p.devastated_provinces_total==0)
+assert(focus=="2" and selected==102 and p.devastated_provinces_total==0)
+regions[3].cqi=function() return 0 end
+click("aedf_region_3")
+assert(focus=="3" and selected==102 and p.devastated_provinces_total==0)
 click("aedf_later")
 assert(saved.aedf_paused and not listeners.aedf_recovery)
 tick()
@@ -308,7 +316,7 @@ click("aedf_yes")
 assert(prompt:find("No Archaon evidence (10)",1,true))
 click("aedf_yes")
 for i=1,10 do
-    assert(prompt:find(i.."/10  province"..i,1,true) and not focus)
+    assert(prompt:find(i.."/10  province"..i,1,true) and focus==tostring(i*4-3))
     click("aedf_no")
 end
 assert(p.devastated_provinces_total==0 and restored=="1,2,3,4,5")
@@ -471,6 +479,16 @@ assert(prompt:find("Bonus previsti",1,true) and prompt:find("0%",1,true))
 assert(saved.aedf_razes["1"].role=="Direct vassal")
 
 words={}
+setup(3,0)
+regions[3].marked=true
+selected=nil
+tick()
+click("aedf_menu")
+click("aedf_yes")
+assert(selected==nil)
+click("aedf_yes")
+assert(selected==103 and p.devastated_provinces_total==0)
+click("aedf_later")
 -- Reproduce a slow load, immediate opening on click and a blocked turn.
 setup(2,2)
 components={}
@@ -485,7 +503,7 @@ assert(#pending==1 and not components.aedf_menu)
 table.remove(pending,1)()
 assert(components.aedf_menu and not components.aedf_recovery)
 click("aedf_menu")
-assert(#pending==0 and components.aedf_recovery and panel_x==width-517 and panel_y==math.floor((height-376)/2))
+assert(#pending==0 and components.aedf_recovery and panel_x==16 and panel_y==88)
 click("aedf_no")
 cm.is_local_players_turn=no
 assert(not listeners.aedf_menu[1]({string="aedf_menu"}))

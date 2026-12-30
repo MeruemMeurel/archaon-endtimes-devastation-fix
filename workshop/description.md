@@ -20,9 +20,7 @@ If enough regions qualify, the mod recovers the province automatically. If you'r
 
 Open The End Times below the top-left campaign menu to see your total and active Lord of the End Times bonuses. Credited provinces shows which provinces count. Raze history lists the turn, settlement and faction for new razes by Archaon and his direct vassals.
 
-The panel opens below the button. Choose Review provinces to check older ruins. Click a settlement to move the camera there, or explore the map with the panel open. Provinces with no evidence of Archaon's involvement appear only when you start a review yourself.
-
-If a ruin disappears from the map, try Refresh ruin models on a backup. This experimental command lists the settlements it asked the game to redraw. Check the map to see whether it worked.
+The button appears after the initial scan, about ten seconds after loading. The panel only opens when you click it. Choose Review provinces to check older ruins. Click a settlement to move the camera there, or explore the map with the panel open. Provinces with no evidence of Archaon's involvement appear only when you start a review yourself.
 
 - Claim gives Chaos credit for the province. Only use it if you earned it.
 - Exclude until restored keeps a province out of future checks. Restore all excluded provinces clears the list.

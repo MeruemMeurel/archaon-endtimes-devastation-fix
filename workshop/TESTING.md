@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+For Beta 13, remove Lite and install only the main pack. Load the same backup used with Beta 12 Lite. Wait for the button and select a lord before opening the panel. Check progress, close the panel and select a different lord. Reopen the panel, check history and start a review. The camera should stay still until you click a settlement row. Close the review, end the turn and reload a separate save. If a crash recurs, note the last action and keep the dump. Return to Lite using the original backup.
+
 For Beta 12 Lite, use the same backup for both runs. First disable all copies of this mod. Load the campaign, wait 20 seconds, select a lord and check the long victory objective. Exit without saving. Repeat with only the Lite pack enabled. Record any freeze, whether it starts during loading or after the map appears, and whether selecting a lord works. There is no custom button. The game may still apply chains to inhabited towns. Older menu tests below do not apply to Lite.
 
 Avoid Beta 9. For Beta 10, use a copy of the affected save. First check whether the campaign stays stable with the mod disabled. Exit without saving. With only the main pack enabled, wait for the button to appear on your turn, then click once. Leave the model refresh command alone. If the panel fails to appear, stop testing and keep the latest script log and crash dump. Look for `[AEDF]` entries from `initial scan started` through `menu ready`, `menu clicked`, `opening overview` and `panel visible`.

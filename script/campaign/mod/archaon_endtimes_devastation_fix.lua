@@ -8,7 +8,6 @@ end
 
 -- Columns: en it fr de es cs ko pl pt ru zh zt tr. Saved roles and record keys stay language-independent.
 local strings = {
-    refresh = {"Refresh ruin models", "Aggiorna i modelli delle rovine", "Actualiser les modèles des ruines", "Ruinenmodelle aktualisieren", "Actualizar modelos de ruinas", "Obnovit modely ruin", "폐허 모델 새로 고침", "Odśwież modele ruin", "Atualizar modelos das ruínas", "Обновить модели руин", "刷新废墟模型", "重新整理廢墟模型", "Harabe modellerini yenile"},
     factions = {"Factions", "Fazioni", "Factions", "Fraktionen", "Facciones", "Frakce", "세력", "Frakcje", "Facções", "Фракции", "派系", "派系", "Taraflar"},
     victory = {"Victory", "Vittoria", "Victoire", "Sieg", "Victoria", "Vítězství", "승리", "Zwycięstwo", "Vitória", "Победа", "胜利", "勝利", "Zafer"},
     war = {"War", "Guerra", "Guerre", "Krieg", "Guerra", "Válka", "전쟁", "Wojna", "Guerra", "Война", "战争", "戰爭", "Savaş"},
@@ -117,7 +116,7 @@ end
 cm:add_first_tick_callback(function()
     local a, v, dm = archaon_narrative, episode_vermintide, devastation_manager
     if not a or not v or not dm or cm:is_multiplayer() or not cm:is_faction_human(a.config.archaon_faction_key) then return end
-    local t = automatic_only and {} or interface_text()
+    local t = {}
     local data = a.config.devastation_data
     local chaos = a.config.devastation_culture_key
     local function active()
@@ -127,7 +126,7 @@ cm:add_first_tick_callback(function()
     local records = cm:get_saved_value("aedf_razes") or {}
     local excluded = cm:get_saved_value("aedf_excluded") or {}
     local history = cm:get_saved_value("aedf_history") or {}
-    local function inspect(region)
+    local function inspect(region, reviewing)
         if not active() or not is_region(region) then return end
         local key = region:name()
         if dm:get_region_devastation_culture(key) ~= v.invasion_culture_key then return end
@@ -140,7 +139,7 @@ cm:add_first_tick_callback(function()
         local area = region:regions_in_same_event_area()
         if not area or area:is_null_interface() then return end
         local n, marked, ruins = area:num_items(), 0, 0
-        local details, evidence, focus, other = {}, 0, nil, 0
+        local details, evidence, other = {}, 0, 0
         for i = 0, n - 1 do
             local r = area:item_at(i)
             local state = dm.persistent[r:name()]
@@ -178,9 +177,8 @@ cm:add_first_tick_callback(function()
                 elseif kind == data.settlement_type then
                     status = t.devastated
                 end
-                if not focus or blocked or (record and record.role ~= "Other") then focus = r:name() end
             end
-            if not automatic_only then
+            if reviewing then
                 details[#details + 1] = {key=r:name(), text=display_name("regions_onscreen_", r:name()) .. " - " .. status}
             end
             log(pk .. " " .. r:name() .. " abandoned=" .. tostring(abandoned) .. " blocked=" .. tostring(blocked) .. " type=" .. tostring(kind))
@@ -188,7 +186,7 @@ cm:add_first_tick_callback(function()
         log(pk .. " Vermintide ruins=" .. ruins .. "/" .. n .. " Archaon=" .. marked)
         if (ruins - other) * 2 > n and a:should_region_be_devastated(region) then
             return {key=key, province=pk, auto=marked * 2 > n, count=ruins .. "/" .. n,
-                evidence=evidence, details=details, focus=focus}
+                evidence=evidence, details=details}
         end
     end
 
@@ -288,6 +286,7 @@ cm:add_first_tick_callback(function()
             if commands[ctx.string] and cm:is_local_players_turn() then
                 commands[ctx.string]()
             elseif target then
+                camera = camera or {cm:get_camera_position()}
                 cm:scroll_camera_to_region(a.config.archaon_faction_key, target, 0.4)
             elseif ctx.string == "aedf_later" then
                 pause()
@@ -315,34 +314,17 @@ cm:add_first_tick_callback(function()
         end}})
     end
 
-    -- The campaign applies the ruins lock to every region, including inhabited towns.
-    local function clear_occupied_lock(r)
-        if not is_region(r) or r:is_abandoned() then return end
-        local state = dm.persistent[r:name()]
-        if state and state.devastation_culture == chaos
-            and state.devastation_region_bundle == data.devastation_effect_bundle
-            and r:has_effect_bundle(data.block_occupation_effect_bundle) then
-            log(r:name() .. " occupied with Archaon lock, audit=" .. tostring(audit_only))
-            if not audit_only then
-                cm:remove_effect_bundle_from_region(data.block_occupation_effect_bundle, r:name())
-            end
-        end
-    end
-
     local function scan(manual)
         if not active() then return end
         local seen, pending, automatic, unmarked = {}, {}, {}, {}
         local regions = cm:model():world():region_manager():region_list()
         for i = 0, regions:num_items() - 1 do
             local r = regions:item_at(i)
-            if not automatic_only then clear_occupied_lock(r) end
-            -- inspect requires a persistent claim. Skip engine lookups for unclaimed regions in Lite.
-            if (not automatic_only or dm.persistent[r:name()])
-                and dm:get_region_devastation_culture(r:name()) == v.invasion_culture_key then
+            if dm.persistent[r:name()] and dm:get_region_devastation_culture(r:name()) == v.invasion_culture_key then
                 local area = r:event_area_name()
                 if area and not seen[area] then
                     seen[area] = true
-                    local item = inspect(r)
+                    local item = inspect(r, manual)
                     if item then
                         local group = item.auto and automatic or (item.evidence > 0 and pending or unmarked)
                         table.insert(group, item)
@@ -353,21 +335,18 @@ cm:add_first_tick_callback(function()
         log("automatic=" .. #automatic .. " partial=" .. #pending .. " unmarked=" .. #unmarked .. " audit=" .. tostring(audit_only))
         if audit_only then return end
         for _, item in ipairs(automatic) do recover(item, false) end
-        if automatic_only then return end
-        if cm:get_saved_value("aedf_paused") or not cm:is_local_players_turn() then return end
+        if not manual or automatic_only or not cm:is_local_players_turn() then return end
         if #pending + #unmarked == 0 then
-            if manual then ask(t.done) end
+            ask(t.done)
             return
         end
         local function review(group, i, done)
             local item = group[i]
             if not item then return done() end
-            camera = camera or {cm:get_camera_position()}
-            cm:scroll_camera_to_region(a.config.archaon_faction_key, item.focus, 0.6)
             confirm(item, function() review(group, i + 1, done) end, i .. "/" .. #group .. "  ")
         end
         local function review_unmarked()
-            if not manual or #unmarked == 0 then return finish() end
+            if #unmarked == 0 then return finish() end
             ask(t.none .. " (" .. #unmarked .. ")\n" .. t.skaven .. "\n" .. t.map .. "\n" .. t.pause, function(yes)
                 if yes then review(unmarked, 1, finish) else finish() end
             end)
@@ -391,32 +370,6 @@ cm:add_first_tick_callback(function()
             table.insert(actions, 1, {t.nextPage, function() page(title, lines, first+6) end})
         end
         ask(text, nil, nil, false, actions)
-    end
-    -- Lua cannot tell whether the engine rendered the model. Only retry on request.
-    local function refresh_ruins()
-        if audit_only or not active() then return end
-        local names = {}
-        local regions = cm:model():world():region_manager():region_list()
-        for i = 0, regions:num_items() - 1 do
-            local r = regions:item_at(i)
-            local key = r:name()
-            local record = records[key]
-            if r:is_abandoned() and r:has_effect_bundle(data.block_occupation_effect_bundle)
-                and (not record or record.role ~= "Other")
-                and r:settlement():settlement_type_key() == data.settlement_type then
-                local culture = dm:get_region_devastation_culture(key)
-                local state = dm.persistent[key]
-                if not culture or culture == "" or (culture == chaos and state
-                    and state.devastation_region_bundle == data.devastation_effect_bundle) then
-                    local settlement = r:settlement()
-                    log("refresh " .. key .. " primary=" .. (settlement:primary_building_chain() or "")
-                        .. " display=" .. (settlement:display_primary_building_chain() or ""))
-                    cm:set_settlement_devastated_state(settlement, data.settlement_state)
-                    names[#names+1] = display_name("regions_onscreen_", key)
-                end
-            end
-        end
-        page(t.refresh, names, 1)
     end
     show_overview = function()
         local total = a.persistent.devastated_provinces_total
@@ -474,8 +427,7 @@ cm:add_first_tick_callback(function()
                 excluded = {}
                 cm:set_saved_value("aedf_excluded", excluded)
                 show_overview()
-            end},
-            {t.refresh, refresh_ruins}
+            end}
         })
     end
 
@@ -483,8 +435,8 @@ cm:add_first_tick_callback(function()
     local function install_menu()
         if not ready or audit_only or not active() then return end
         local root = core:get_ui_root()
-        local bar = find_uicomponent(root, "menu_bar")
-        button(bar or root, "aedf_menu", t.menu, menu_x, menu_y, 202)
+        if not t.menu then t = interface_text() end
+        button(root, "aedf_menu", t.menu, menu_x, menu_y, 202)
         core:remove_listener("aedf_menu")
         core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
             return ctx.string == "aedf_menu" and not opening
@@ -521,20 +473,10 @@ cm:add_first_tick_callback(function()
         end, true)
         return
     end
-    if automatic_only then
-        core:progress_on_loading_screen_dismissed(function()
-            cm:callback(initial_scan, 10)
-        end)
-    else
-        core:add_listener("aedf_occupied", "ScriptedEventRegionDevastated", function(ctx)
-            return ctx:devastation_culture_key() == chaos and active() and not ctx:region():is_abandoned()
-        end, function(ctx)
-            local key = ctx:region():name()
-            cm:callback(function() clear_occupied_lock(cm:get_region(key)) end, 0.5)
-        end, true)
-        cm:callback(function()
-            core:progress_on_loading_screen_dismissed(initial_scan)
-        end, 2)
+    core:progress_on_loading_screen_dismissed(function()
+        cm:callback(initial_scan, 10)
+    end)
+    if not automatic_only then
         core:add_listener("aedf_path", "DilemmaChoiceMadeEvent", function(ctx)
             return ctx:dilemma() == a.config.short_victory_dilemma_key
         end, function() cm:callback(install_menu, 0.5) end, true)
@@ -569,9 +511,6 @@ cm:add_first_tick_callback(function()
             if not item then return end
             if item.auto then
                 recover(item, false)
-            elseif ready and cm:is_local_players_turn() and not panel_open and not cm:get_saved_value("aedf_paused") then
-                camera = {cm:get_camera_position()}
-                confirm(item)
             end
         end, 0.5)
     end, true)

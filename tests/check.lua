@@ -175,10 +175,10 @@ if audit then
 end
 assert(p.devastated_provinces_total==1 and table.concat(effects,",")=="2,-2,2")
 assert(regions[1].blocked and regions[2].blocked and regions[3].blocked)
-assert((not not regions[4].blocked)==lite)
+assert(regions[4].blocked)
 regions[4].blocked=true
 tick()
-assert((not not regions[4].blocked)==lite and regions[1].blocked)
+assert(regions[4].blocked and regions[1].blocked)
 assert(p.devastated_provinces_total==1)
 setup(2,2)
 regions[4].blocked=true
@@ -217,7 +217,7 @@ for _,crisis in ipairs({true,false}) do
         assert(p.devastated_provinces_total==(i==3 and 1 or 0))
     end
     assert(dm.persistent["4"].devastation_culture==a.config.devastation_culture_key)
-    assert((not not regions[4].blocked)==lite and regions[3].blocked)
+    assert(regions[4].blocked and regions[3].blocked)
     tick()
     assert(p.devastated_provinces_total==1)
 end
@@ -253,9 +253,12 @@ local function click(button)
 end
 setup(3,1)
 tick()
+assert(not listeners.aedf_recovery)
+click("aedf_menu")
+click("aedf_yes")
 assert(prompt:find("Partial Archaon evidence",1,true))
 click("aedf_yes")
-assert(focus=="1" and prompt:find("1/1  Obsidian Peaks",1,true))
+assert(not focus and prompt:find("1/1  Obsidian Peaks",1,true))
 assert(labels.aedf_region_1=="Clar Karond - Both markers" and prompt:find("Ruins 3/4",1,true))
 assert(labels.aedf_region_2=="2 - Ruin" and labels.aedf_region_4=="4 - Settled")
 assert(not listeners.aedf_recovery[1]({string="settlement_panel"}))
@@ -305,7 +308,7 @@ click("aedf_yes")
 assert(prompt:find("No Archaon evidence (10)",1,true))
 click("aedf_yes")
 for i=1,10 do
-    assert(prompt:find(i.."/10  province"..i,1,true) and focus==tostring(i*4-3))
+    assert(prompt:find(i.."/10  province"..i,1,true) and not focus)
     click("aedf_no")
 end
 assert(p.devastated_provinces_total==0 and restored=="1,2,3,4,5")
@@ -329,6 +332,8 @@ assert(prompt:find("No Archaon evidence (7)",1,true) and p.devastated_provinces_
 click("aedf_later")
 setup(3,1)
 tick()
+click("aedf_menu")
+click("aedf_yes")
 click("aedf_yes")
 click("aedf_action_1")
 assert(saved.aedf_excluded.peaks and p.devastated_provinces_total==0)
@@ -389,9 +394,11 @@ raze(lord,3)
 assert(not listeners.aedf_recovery and p.devastated_provinces_total==0)
 setup(3,1)
 tick()
-click("aedf_no")
 raze(lord)
-assert(p.devastated_provinces_total==0)
+assert(p.devastated_provinces_total==0 and not listeners.aedf_recovery)
+click("aedf_menu")
+click("aedf_yes")
+click("aedf_yes")
 click("aedf_yes")
 assert(p.devastated_provinces_total==1)
 setup(3,3)
@@ -469,6 +476,8 @@ words.random_localisation_strings_string_yes="Sì"
 words["effects_description_"..data.devastation_bonus_effect_key_ward]="Salvezza %+n%"
 tick()
 assert(labels.aedf_menu=="Fine dei Tempi")
+click("aedf_menu")
+click("aedf_yes")
 click("aedf_yes")
 assert(labels.aedf_region_1=="Clar Karond - Vassallo diretto")
 click("aedf_menu")
@@ -477,31 +486,6 @@ assert(saved.aedf_razes["1"].role=="Direct vassal")
 
 words={}
 setup(3,3)
-local refreshed={}
-cm.set_settlement_devastated_state=function(_,settlement,state)
-    assert(state=="devastated" and settlement:is_abandoned())
-    refreshed[#refreshed+1]=settlement:name()
-end
-tick()
-click("aedf_menu")
-assert(panel_x==16 and panel_y==88 and #refreshed==0)
-width,height=510,370
-click("aedf_action_4")
-assert(panel_x==10 and panel_y==370-262-37)
-width,height=1920,1080
-assert(table.concat(refreshed,",")=="1,2,3" and prompt:find("Refresh ruin models (3)",1,true))
-assert(p.devastated_provinces_total==1)
-click("aedf_no")
-setup(3,3)
-saved.aedf_razes={["1"]={role="Other"}}
-dm.persistent["1"]=nil
-dm.persistent["2"]=nil
-regions[2].marked=false
-tick()
-click("aedf_menu")
-click("aedf_action_4")
-assert(#refreshed==3 and p.devastated_provinces_total==0)
-
 -- Reproduce a slow load, an immediate double-click and a rebuilt HUD.
 setup(2,2)
 components={}
@@ -510,10 +494,10 @@ local pending,dismissed={},nil
 cm.callback=function(_,fn) pending[#pending+1]=fn end
 core.progress_on_loading_screen_dismissed=function(_,fn) dismissed=fn end
 tick()
+assert(dismissed and not listeners.aedf_menu and #pending==0)
+dismissed()
 assert(#pending==1 and not components.aedf_menu)
 table.remove(pending,1)()
-assert(dismissed and not listeners.aedf_menu)
-dismissed()
 assert(components.aedf_menu and not components.aedf_recovery)
 click("aedf_menu")
 assert(not listeners.aedf_menu[1]({string="aedf_menu"}) and #pending==1)

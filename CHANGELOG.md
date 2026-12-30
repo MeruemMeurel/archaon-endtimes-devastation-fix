@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.13
+
+- Restored the multilingual panel on demand. Check progress, bonuses, credited provinces and raze history. Start a manual review to see ambiguous provinces. Click a settlement row to move the camera.
+- Kept the delayed scan from Beta 12 Lite. The panel pack leaves occupation locks and models to the game.
+
 ## 0.1.0-beta.12 Lite
 
 - Lite leaves occupation locks to the game and schedules the first scan ten seconds after loading. It skips engine lookups for regions without a saved devastation record. New razes still trigger individual checks.

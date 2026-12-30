@@ -208,7 +208,6 @@ cm:add_first_tick_callback(function()
     end
 
     local panel_open, camera
-    local menu_x, menu_y = 16, 48
     local function close()
         if panel_open then
             core:remove_listener(id)
@@ -241,13 +240,21 @@ cm:add_first_tick_callback(function()
         panel_open = true
         panel:Resize(500, height, false)
         panel:SetDockingPoint(1)
-        -- Use fixed offsets during HUD reconstruction. The button is 34 pixels tall.
-        panel:SetDockOffset(math.max(0, math.min(menu_x, w - 500)), math.max(0, math.min(menu_y + 40, h - height)))
+        panel:SetDockOffset(math.max(0, w - 517), math.max(0, math.floor((h - height) / 2)))
         panel:SetTextHAlign("centre")
         panel:SetTextVAlign("top")
         panel:SetStateText("\n" .. text, id)
         log("panel text set")
         local locations, commands = {}, {}
+        if overview then
+            local divider = core:get_or_create_component("aedf_divider", "ui/templates/panel_subtitle.twui.xml", panel)
+            divider:SetCanResizeHeight(true)
+            divider:Resize(326, 14)
+            divider:SetImagePath("ui/skins/default/separator_skull.png", 0, false)
+            divider:SetDockingPoint(1)
+            divider:SetDockOffset(87, 181)
+            divider:SetInteractive(false)
+        end
         for i,action in ipairs(actions or {}) do
             local key = "aedf_action_" .. i
             commands[key] = action[2]
@@ -371,7 +378,9 @@ cm:add_first_tick_callback(function()
         local amount = total * 2
         local gain = amount == 0 and "0%" or "+" .. amount .. "%"
         local reduction = amount == 0 and "0%" or "-" .. amount .. "%"
-        local text = t.menu .. "\n" .. t.total .. "  " .. total .. "   |   " .. t.goal .. "  " .. goal
+        local tick = total >= goal and " [[img:ui/skins/default/bullet_point_tick.png]][[/img]]" or ""
+        local text = "[[img:ui/flags/wh_main_chs_chaos/mon_24.png]][[/img]] " .. t.menu .. " [[img:icon_corruption_chs]][[/img]]"
+            .. "\n" .. t.total .. "  " .. total .. "   |   " .. t.goal .. "  " .. goal .. tick
             .. "\n\n" .. t.expected .. "\n" .. t.ward .. "   " .. gain
             .. "\n" .. t.upkeep .. "   " .. reduction .. "\n" .. t.income .. "   " .. gain
         ask(text, function(yes)
@@ -403,33 +412,24 @@ cm:add_first_tick_callback(function()
         })
     end
 
-    local ready, opening = false, false
+    local ready = false
     local function install_menu()
         if not ready or audit_only or not active() then return end
-        local root = core:get_ui_root()
         if not t.menu then t = interface_text() end
-        button(root, "aedf_menu", t.menu, menu_x, menu_y, 202)
+        local root = core:get_ui_root()
+        local bar = find_uicomponent(root, "menu_bar")
+        button(bar or root, "aedf_menu", t.menu, 16, 48, 202)
         core:remove_listener("aedf_menu")
         core:add_listener("aedf_menu", "ComponentLClickUp", function(ctx)
-            return ctx.string == "aedf_menu" and not opening
+            return ctx.string == "aedf_menu" and cm:is_local_players_turn() and active() and not core:is_loading_screen_visible()
         end, function()
-            log("menu clicked")
-            opening = true
-            cm:callback(function()
-                opening = false
-                if core:is_loading_screen_visible() or not cm:is_local_players_turn() or not active() then
-                    return log("menu unavailable during loading or outside the player's turn")
-                end
-                log("opening overview")
-                if panel_open then finish() end
-                local ok, err = pcall(show_overview)
-                if not ok then
-                    log("overview failed: " .. tostring(err))
-                    close()
-                end
-            end, 0.1)
+            finish()
+            local ok, err = pcall(show_overview)
+            if not ok then
+                log("overview failed: " .. tostring(err))
+                close()
+            end
         end, true)
-        log("menu ready")
     end
 
     local function initial_scan()

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.15
+
+- Restored the Beta 8 campaign bar button, immediate click handling, right-side layout and icons. Retained calculated bonuses, manual review and the delayed initial scan. This is a test build for a reported crash after a failed menu click.
+
 ## 0.1.0-beta.14
 
 - The overview uses plain text and the saved province count. It shows expected bonuses from the campaign formula. Opening it no longer reads live faction effects or looks up effect descriptions.

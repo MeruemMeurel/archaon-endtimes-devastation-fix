@@ -1,6 +1,6 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Test Beta 14 with the panel](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.14) · [Beta 12 Lite](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.12) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Test Beta 15 with the panel](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.15) · [Beta 12 Lite](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.12) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
@@ -10,7 +10,7 @@ In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raz
 
 Close the game. Move every previous copy of this mod out of the data folder, including renamed copies and the audit pack. Copy one pack into the WH3 data folder and enable it in the launcher.
 
-- **Beta 14** uses `archaon_endtimes_devastation_fix.pack`. The button appears after the initial scan. Click it on your turn to open the panel. Start a review yourself to see ambiguous provinces.
+- **Beta 15** uses `archaon_endtimes_devastation_fix.pack`. The button appears after the initial scan. Click it on your turn to open the panel. Start a review yourself to see ambiguous provinces.
 - **Beta 12 Lite** uses `archaon_endtimes_devastation_fix_lite.pack`. It runs without a custom interface.
 
 Both versions track new razes immediately and schedule the first scan ten seconds after the loading screen closes. Automatic recovery can change campaign state. It skips ambiguous and previously excluded provinces. Neither version changes ruin models or removes occupation locks. The game may still apply chains to inhabited towns.
@@ -37,7 +37,7 @@ Winning the final Vermintide battle may let the game reassess a province the nex
 
 ### Using the panel
 
-The panel opens below the default position of **The End Times** once the initial scan finishes. If the panel would extend past the edge of the screen, it shifts inward.
+The button appears after the initial scan. Click it to open the panel on the right side of the screen. The panel uses the original campaign emblem and objective check mark.
 
 On your turn, open **The End Times** below the top-left campaign menu. You can check your total here even after you've reached eight provinces. **Expected bonuses** uses the campaign formula. Each credited province adds two percentage points to ward save for the leader’s army, reduces upkeep by 2% and increases income from razing, looting and sacking by 2%. The panel does not verify active effects.
 

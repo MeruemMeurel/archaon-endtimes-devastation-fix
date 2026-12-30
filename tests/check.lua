@@ -431,7 +431,7 @@ assert(increments==1 and completions==1)
 p.devastated_provinces_total=10
 click("aedf_menu")
 assert(prompt:find("Devastated provinces  10",1,true) and prompt:find("Goal  8",1,true))
-assert(prompt:find("+20%",1,true) and prompt:find("-20%",1,true) and prompt:find("Expected bonuses",1,true) and not prompt:find("[[img",1,true))
+assert(prompt:find("+20%",1,true) and prompt:find("-20%",1,true) and prompt:find("Expected bonuses",1,true) and prompt:find("bullet_point_tick.png",1,true))
 click("aedf_no")
 setup(3,3)
 p.long_victory_condition_chosen_option_key="option_1"
@@ -471,7 +471,7 @@ assert(prompt:find("Bonus previsti",1,true) and prompt:find("0%",1,true))
 assert(saved.aedf_razes["1"].role=="Direct vassal")
 
 words={}
--- Reproduce a slow load, an immediate double-click and a rebuilt HUD.
+-- Reproduce a slow load, immediate opening on click and a blocked turn.
 setup(2,2)
 components={}
 listeners.aedf_menu=nil
@@ -485,20 +485,13 @@ assert(#pending==1 and not components.aedf_menu)
 table.remove(pending,1)()
 assert(components.aedf_menu and not components.aedf_recovery)
 click("aedf_menu")
-assert(not listeners.aedf_menu[1]({string="aedf_menu"}) and #pending==1)
-components.aedf_menu.Position=function() error("stale HUD reference") end
-components.aedf_menu=nil
-table.remove(pending,1)()
-assert(components.aedf_recovery and panel_x==16 and panel_y==88)
+assert(#pending==0 and components.aedf_recovery and panel_x==width-517 and panel_y==math.floor((height-376)/2))
 click("aedf_no")
-click("aedf_menu")
 cm.is_local_players_turn=no
-table.remove(pending,1)()
-assert(not components.aedf_recovery)
+assert(not listeners.aedf_menu[1]({string="aedf_menu"}))
 cm.is_local_players_turn=yes
-click("aedf_menu")
 core.is_loading_screen_visible=yes
-table.remove(pending,1)()
+assert(not listeners.aedf_menu[1]({string="aedf_menu"}))
 assert(not components.aedf_recovery)
 
 -- A failed frame must leave no active panel or click handler. A retry should work.
@@ -512,7 +505,7 @@ core.get_or_create_component=function(self,key,path,parent)
     return component
 end
 click("aedf_menu")
-table.remove(pending,1)()
+assert(#pending==0)
 assert(not components.aedf_recovery and not listeners.aedf_recovery)
 core.get_or_create_component=create
 cm.get_faction=function() error("overview queried a live faction") end
@@ -520,10 +513,10 @@ common.get_localised_string=function() error("overview queried game text") end
 for _,total in ipairs({0,1,8,12}) do
     p.devastated_provinces_total=total
     click("aedf_menu")
-    table.remove(pending,1)()
+    assert(#pending==0)
     assert(components.aedf_recovery and listeners.aedf_recovery)
     assert(prompt:find("Expected bonuses",1,true) and prompt:find(tostring(total*2).."%",1,true))
-    assert(not components.aedf_divider)
+    assert(components.aedf_divider and prompt:find("mon_24.png",1,true))
     click("aedf_no")
     assert(not components.aedf_recovery and not listeners.aedf_recovery)
 end

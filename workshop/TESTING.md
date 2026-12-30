@@ -2,6 +2,8 @@
 
 ## Test on a copy
 
+For Beta 15, remove all older packs and load a backup. After the button appears, select a character, then click The End Times. Check that the translated panel opens immediately on the right with the Chaos emblem. If it does not appear, stop and keep the latest script log. Otherwise close it and select another character. Repeat after ending a turn. Use Beta 12 Lite for regular play while testing.
+
 For Beta 14, remove older packs and load a backup. Select a character before opening the menu. Click The End Times once. If no panel appears, stop there and keep the latest script log. Look for [AEDF] messages including "opening overview", "creating panel", "panel text set", "panel visible" or "overview failed". If the panel opens, close it and select a character again. Check the expected bonus values against the long victory tally. Report any flicker separately.
 
 For Beta 13, remove Lite and install only the main pack. Load the same backup used with Beta 12 Lite. Wait for the button and select a lord before opening the panel. Check progress, close the panel and select a different lord. Reopen the panel, check history and start a review. The camera should stay still until you click a settlement row. Close the review, end the turn and reload a separate save. If a crash recurs, note the last action and keep the dump. Return to Lite using the original backup.

@@ -136,6 +136,12 @@ local function setup(ruins, marked)
 end
 local tick
 cm.add_first_tick_callback=function(_,fn) tick=fn end
+if lite then
+    local function forbidden() error("UI access in Lite") end
+    core.get_ui_root,core.get_or_create_component,core.progress_on_loading_screen_dismissed=forbidden,forbidden,forbidden
+    cm.get_camera_position,cm.scroll_camera_to_region,cm.set_camera_position=forbidden,forbidden,forbidden
+    cm.set_settlement_devastated_state,common.get_localised_string=forbidden,forbidden
+end
 assert(loadstring(source))()
 setup(3,3)
 tick()
@@ -210,6 +216,17 @@ setup(4,3)
 p.devastated_province_key_list={"peaks"}
 tick()
 assert(p.devastated_provinces_total==0)
+if lite then
+    setup(3,1)
+    tick()
+    raze(lord,1)
+    assert(p.devastated_provinces_total==0 and not listeners.aedf_recovery and not listeners.aedf_menu)
+    setup(3,3)
+    saved.aedf_excluded={peaks=true}
+    tick()
+    assert(p.devastated_provinces_total==0 and not listeners.aedf_path and not listeners.aedf_turn_end)
+    return
+end
 local function click(button)
     local l=listeners[button=="aedf_menu" and button or "aedf_recovery"]
     local ctx={string=button}

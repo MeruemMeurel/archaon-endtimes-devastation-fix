@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.11 Lite
+
+- Released the automatic-only pack to isolate a crash reported with the menu builds. Lite skips the custom UI, camera controls and model refresh. Automatic recovery and existing exclusions still apply.
+
 ## 0.1.0-beta.10
 
 - Two crashes were reported after clicking The End Times shortly after loading Beta 9. Avoid that build. The cause remains unconfirmed.

@@ -1,12 +1,18 @@
 # Archaon – End Times Devastation Fix (Unofficial)
 
-[Test Beta 10](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.10) · [Beta 8](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.8) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
+[Test Beta 11 Lite](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.11) · [Beta 8](https://github.com/MeruemMeurel/archaon-endtimes-devastation-fix/releases/tag/v0.1.0-beta.8) · [Test and release checklist](workshop/TESTING.md) · [Workshop description](workshop/description.md) · [Technical diagnosis](DIAGNOSIS.md)
 
 In Total War: WARHAMMER III, the Vermintide can get credit for provinces you raze as Archaon. That can leave your long victory counter at 0/8. This mod helps you recover those provinces in single-player Immortal Empires after you choose **Lord of the End Times**.
 
-**Avoid Beta 9.** Two crashes were reported after opening the menu shortly after loading. Beta 10 changes the startup sequence. The cause is still under investigation. Test on a copy of your save. This experimental beta uses the 9.0.6 scripts. It still needs testing in game.
+**Avoid the Beta 9 and 10 menu builds.** A crash after loading is under investigation. Beta 11 Lite is an experimental test build based on the 9.0.6 scripts. Test on a copy of your save.
 
-## Installation
+## Beta 11 Lite
+
+Close the game. Move every previous copy of this mod out of the data folder, including renamed copies and the audit pack. Install only `archaon_endtimes_devastation_fix_lite.pack`. Enable it in the launcher. Compare the same backed-up save with the mod disabled and with Lite alone. Select a lord and check the long victory objective. Exit without overwriting the original.
+
+Lite has no custom button, panel, camera movement or model refresh. It retains automatic recovery, raze tracking, existing exclusions and the occupied-town check. Ambiguous provinces stay unchanged. Automatic recovery can change campaign state. The full interface instructions below apply to earlier versions.
+
+## Earlier builds and development testing
 
 1. Close the game and copy your save outside the game and cloud sync folders. On Windows, check `%APPDATA%\The Creative Assembly\Warhammer3\save_games`. Keep a backup from before the final battle. For the first test, use a campaign that allows manual saves.
 2. Browse the local WH3 files in Steam. Copy **one pack at a time** into `data` and enable it in the Mod Manager. Both packs use the same Lua path, so they can't run together. You don't need a console.
@@ -86,7 +92,7 @@ python tests/run.py /path/to/WH3-Dump
 pwsh -File tests/emblem.ps1
 ```
 
-The build writes two uncompressed PFH5 Mod packs to `dist`. The tests run their Lua code under Lua 5.1 with the original devastation manager, Archaon narrative and Vermintide eligibility function. They simulate the engine, UI, event delivery and campaign data.
+The build writes three uncompressed PFH5 Mod packs to `dist`. The tests run their Lua code under Lua 5.1 with the original devastation manager, Archaon narrative and Vermintide eligibility function. They simulate the engine, UI, event delivery and campaign data.
 
 One test compares what happens on the third raze in a four-region area with and without the crisis. Others check thresholds, allies and vassals, missing or foreign records, manual choices, bonuses, repeated recovery, objective completion and audit mode. You still need the game to check whether the packs load, the changes survive a reload and the dialogs display correctly.
 

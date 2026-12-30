@@ -1,4 +1,5 @@
 local audit_only = false
+local automatic_only = false
 local id = "aedf_recovery"
 
 local function log(text)
@@ -116,7 +117,7 @@ end
 cm:add_first_tick_callback(function()
     local a, v, dm = archaon_narrative, episode_vermintide, devastation_manager
     if not a or not v or not dm or cm:is_multiplayer() or not cm:is_faction_human(a.config.archaon_faction_key) then return end
-    local t = interface_text()
+    local t = automatic_only and {} or interface_text()
     local data = a.config.devastation_data
     local chaos = a.config.devastation_culture_key
     local function active()
@@ -179,7 +180,9 @@ cm:add_first_tick_callback(function()
                 end
                 if not focus or blocked or (record and record.role ~= "Other") then focus = r:name() end
             end
-            details[#details + 1] = {key=r:name(), text=display_name("regions_onscreen_", r:name()) .. " - " .. status}
+            if not automatic_only then
+                details[#details + 1] = {key=r:name(), text=display_name("regions_onscreen_", r:name()) .. " - " .. status}
+            end
             log(pk .. " " .. r:name() .. " abandoned=" .. tostring(abandoned) .. " blocked=" .. tostring(blocked) .. " type=" .. tostring(kind))
         end
         log(pk .. " Vermintide ruins=" .. ruins .. "/" .. n .. " Archaon=" .. marked)
@@ -348,6 +351,7 @@ cm:add_first_tick_callback(function()
         log("automatic=" .. #automatic .. " partial=" .. #pending .. " unmarked=" .. #unmarked .. " audit=" .. tostring(audit_only))
         if audit_only then return end
         for _, item in ipairs(automatic) do recover(item, false) end
+        if automatic_only then return end
         if cm:get_saved_value("aedf_paused") or not cm:is_local_players_turn() then return end
         if #pending + #unmarked == 0 then
             if manual then ask(t.done) end
@@ -502,6 +506,7 @@ cm:add_first_tick_callback(function()
         log("initial scan started")
         scan(false)
         log("initial scan finished")
+        if automatic_only then return end
         ready = true
         install_menu()
     end
@@ -520,15 +525,19 @@ cm:add_first_tick_callback(function()
         local key = ctx:region():name()
         cm:callback(function() clear_occupied_lock(cm:get_region(key)) end, 0.5)
     end, true)
-    cm:callback(function()
-        core:progress_on_loading_screen_dismissed(initial_scan)
-    end, 2)
-    core:add_listener("aedf_path", "DilemmaChoiceMadeEvent", function(ctx)
-        return ctx:dilemma() == a.config.short_victory_dilemma_key
-    end, function() cm:callback(install_menu, 0.5) end, true)
-    core:add_listener("aedf_turn_end", "FactionTurnEnd", function(ctx)
-        return panel_open and ctx:faction():name() == a.config.archaon_faction_key
-    end, finish, true)
+    if automatic_only then
+        cm:callback(initial_scan, 2)
+    else
+        cm:callback(function()
+            core:progress_on_loading_screen_dismissed(initial_scan)
+        end, 2)
+        core:add_listener("aedf_path", "DilemmaChoiceMadeEvent", function(ctx)
+            return ctx:dilemma() == a.config.short_victory_dilemma_key
+        end, function() cm:callback(install_menu, 0.5) end, true)
+        core:add_listener("aedf_turn_end", "FactionTurnEnd", function(ctx)
+            return panel_open and ctx:faction():name() == a.config.archaon_faction_key
+        end, finish, true)
+    end
 
     core:add_listener("aedf_reoccupied", "RegionFactionChangeEvent", function(ctx)
         return records[ctx:region():name()] ~= nil and not ctx:region():is_abandoned()

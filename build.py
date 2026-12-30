@@ -1,4 +1,4 @@
-"""Build the two uncompressed WH3 Mod packs (PFH5, single file)."""
+"""Build the uncompressed WH3 Mod packs (PFH5, single file)."""
 from pathlib import Path
 from struct import pack, unpack_from
 
@@ -8,11 +8,12 @@ source = path.read_bytes().replace(b"\r\n", b"\n")
 assert source.startswith(b"local audit_only = false\n")
 output = Path("dist")
 output.mkdir(exist_ok=True)
-for audit in (False, True):
-    payload = source.replace(b"audit_only = false", b"audit_only = true", 1) if audit else source
+for suffix, flag in [("", None), ("_audit", b"audit_only"), ("_lite", b"automatic_only")]:
+    payload = source.replace(flag + b" = false", flag + b" = true", 1) if flag else source
+    assert not flag or payload != source
     index = pack("<IB", len(payload), 0) + str(path).replace("/", "\\").encode() + b"\0"
     header = pack("<4s6I", b"PFH5", 3, 0, 0, 1, len(index), 0)
-    target = output / (name + ("_audit" if audit else "") + ".pack")
+    target = output / (name + suffix + ".pack")
     target.write_bytes(header + index + payload)
     data = target.read_bytes()
     end = 28 + unpack_from("<I", data, 20)[0]
